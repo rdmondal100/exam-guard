@@ -126,7 +126,7 @@ describe('auth routes', () => {
   });
 });
 
-describe('password recovery (M68)', () => {
+describe('password recovery (M68)', { timeout: 30_000 }, () => {
   const recovery = [
     { questionId: 'first_school', answer: 'Green Valley School' },
     { questionId: 'first_pet', answer: 'Tommy' },

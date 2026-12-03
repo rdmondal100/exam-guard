@@ -9,8 +9,10 @@ import type { SettingsApi } from '@/api/settingsApi';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
+import { useAiCheck } from '@/hooks/useAiCheck';
 import { FormField } from '../../common/FormField';
 import { OptionSelect } from '../../common/OptionSelect';
+import { AiCheckStatus } from './AiCheckStatus';
 import { AiKeyForm } from './AiKeyForm';
 import { SettingsCard } from './SettingsCard';
 import { useAction } from './useAction';
@@ -42,6 +44,9 @@ export function AiSection({ api, settings, onSaved }: Props) {
   const [baseUrl, setBaseUrl] = useState(settings.ai.baseUrl);
   const [concurrency, setConcurrency] = useState(String(settings.grading.concurrency));
   const save = useAction();
+  const check = useAiCheck(api);
+  /** What is in the form now, saved or not. */
+  const form = { provider, model: model.trim(), baseUrl: baseUrl.trim() };
 
   /** Another provider starts from its saved values, else its defaults. */
   const choose = (next: AiProvider) => {
@@ -49,6 +54,7 @@ export function AiSection({ api, settings, onSaved }: Props) {
     setProvider(next);
     setModel(saved?.model ?? DEFAULT_AI_MODELS[next]);
     setBaseUrl(saved?.baseUrl ?? '');
+    check.reset();
   };
 
   const n = Number(concurrency);
@@ -56,12 +62,8 @@ export function AiSection({ api, settings, onSaved }: Props) {
 
   const saveSettings = () =>
     void save.run(async () => {
-      onSaved(
-        await api.update({
-          ai: { provider, model: model.trim(), baseUrl: baseUrl.trim() },
-          grading: { concurrency: n },
-        }),
-      );
+      onSaved(await api.update({ ai: form, grading: { concurrency: n } }));
+      void check.run(form);
       return 'AI settings saved.';
     });
 
@@ -80,7 +82,14 @@ export function AiSection({ api, settings, onSaved }: Props) {
           />
         </FormField>
         <FormField label="Model">
-          <Input value={model} maxLength={100} onChange={(e) => setModel(e.target.value)} />
+          <Input
+            value={model}
+            maxLength={100}
+            onChange={(e) => {
+              setModel(e.target.value);
+              check.reset();
+            }}
+          />
         </FormField>
         <FormField label="Answers graded at the same time (1–16)">
           <Input
@@ -99,19 +108,36 @@ export function AiSection({ api, settings, onSaved }: Props) {
             maxLength={300}
             spellCheck={false}
             placeholder={DEFAULT_AI_BASE_URLS[provider]}
-            onChange={(e) => setBaseUrl(e.target.value)}
+            onChange={(e) => {
+              setBaseUrl(e.target.value);
+              check.reset();
+            }}
           />
         </FormField>
       )}
       <p className="text-xs text-muted-foreground">{HINTS[provider]}</p>
-      <Button className="self-start" disabled={save.busy || !valid} onClick={saveSettings}>
-        Save AI settings
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={save.busy || !valid} onClick={saveSettings}>
+          Save AI settings
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!valid || check.state?.running}
+          onClick={() => void check.run(form)}
+        >
+          Test connection
+        </Button>
+      </div>
+      <AiCheckStatus state={check.state} />
 
       {provider !== 'ollama' && (
         <>
           <Separator />
-          <AiKeyForm key={provider} provider={provider} />
+          <AiKeyForm
+            key={provider}
+            provider={provider}
+            onChange={(saved) => (saved && valid ? void check.run(form) : check.reset())}
+          />
         </>
       )}
     </SettingsCard>

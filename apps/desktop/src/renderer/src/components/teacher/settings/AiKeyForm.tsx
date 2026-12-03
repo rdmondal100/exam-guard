@@ -16,11 +16,17 @@ function keyLabel(s: AiKeyStatus | null): string {
   return 'No key is saved for this provider.';
 }
 
+interface Props {
+  provider: AiKeyProvider;
+  /** A key was saved or removed. */
+  onChange: (saved: boolean) => void;
+}
+
 /**
  * One provider's API key (M43). The key goes straight to main, which encrypts it; it is never
  * shown again or sent back. Give it `key={provider}` so it starts fresh for each one.
  */
-export function AiKeyForm({ provider }: { provider: AiKeyProvider }) {
+export function AiKeyForm({ provider, onChange }: Props) {
   const [value, setValue] = useState('');
   const [status, setStatus] = useState<AiKeyStatus | null>(null);
   const action = useAction();
@@ -34,6 +40,7 @@ export function AiKeyForm({ provider }: { provider: AiKeyProvider }) {
     void action.run(async () => {
       setStatus(await window.examguard.setAiKey(provider, value.trim()));
       setValue('');
+      onChange(true);
       return 'Key saved.';
     });
 
@@ -46,6 +53,7 @@ export function AiKeyForm({ provider }: { provider: AiKeyProvider }) {
     if (!ok) return;
     void action.run(async () => {
       setStatus(await window.examguard.clearAiKey(provider));
+      onChange(false);
       return 'Key removed.';
     });
   };

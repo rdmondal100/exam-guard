@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { PROMPT_VERSION, RESPONSE_JSON_SCHEMA, SYSTEM_PROMPT, buildUserPrompt } from '../prompt.js';
 import {
+  CHECK_PROMPT,
   ProviderError,
+  type CheckableProvider,
   type GradingInput,
   type GradingOptions,
-  type GradingProvider,
   type ProviderResult,
 } from '../provider.js';
 import { postJson, trimUrl, type FetchFn } from './http.js';
@@ -32,7 +33,7 @@ export interface OllamaOptions {
  * Requests go one at a time: a local model is slow, and one waiting its turn inside Ollama would
  * run into the HTTP client's reply timeout.
  */
-export class OllamaProvider implements GradingProvider {
+export class OllamaProvider implements CheckableProvider {
   readonly id = 'ollama';
   readonly model: string;
   readonly promptVersion = PROMPT_VERSION;
@@ -41,6 +42,15 @@ export class OllamaProvider implements GradingProvider {
 
   constructor(private readonly options: OllamaOptions) {
     this.model = options.model;
+  }
+
+  /** Also loads the model, with the context size grading uses, so it is ready afterwards. */
+  async check(signal?: AbortSignal): Promise<void> {
+    await this.chat(
+      { messages: [{ role: 'user', content: CHECK_PROMPT }] },
+      { num_predict: 5 },
+      signal,
+    );
   }
 
   gradeAnswer(input: GradingInput, options: GradingOptions = {}): Promise<ProviderResult> {
@@ -54,24 +64,21 @@ export class OllamaProvider implements GradingProvider {
     if (SYSTEM_PROMPT.length + prompt.length > MAX_PROMPT_CHARS) {
       throw new ProviderError('bad_request', 'This answer is too long for the local model');
     }
-    const { baseUrl, fetchFn = fetch } = this.options;
-    const json = await postJson(
-      `${trimUrl(baseUrl)}/api/chat`,
+    const {
+      message,
+      prompt_eval_count: inputTokens,
+      eval_count: outputTokens,
+    } = await this.chat(
       {
-        model: this.model,
-        stream: false,
         format: RESPONSE_JSON_SCHEMA,
-        options: { temperature: 0.1, num_ctx: OLLAMA_CONTEXT },
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
           { role: 'user', content: prompt },
         ],
       },
-      { fetchFn, signal: options.signal },
+      { temperature: 0.1 },
+      options.signal,
     );
-    const reply = ReplySchema.safeParse(json);
-    if (!reply.success) throw new ProviderError('server', 'Ollama sent an unexpected reply');
-    const { message, prompt_eval_count: inputTokens, eval_count: outputTokens } = reply.data;
     return {
       text: message.content,
       usage: {
@@ -79,5 +86,26 @@ export class OllamaProvider implements GradingProvider {
         ...(outputTokens !== undefined ? { outputTokens } : {}),
       },
     };
+  }
+
+  private async chat(
+    body: Record<string, unknown>,
+    modelOptions: Record<string, number>,
+    signal: AbortSignal | undefined,
+  ): Promise<z.infer<typeof ReplySchema>> {
+    const { baseUrl, fetchFn = fetch } = this.options;
+    const json = await postJson(
+      `${trimUrl(baseUrl)}/api/chat`,
+      {
+        model: this.model,
+        stream: false,
+        options: { num_ctx: OLLAMA_CONTEXT, ...modelOptions },
+        ...body,
+      },
+      { fetchFn, signal },
+    );
+    const reply = ReplySchema.safeParse(json);
+    if (!reply.success) throw new ProviderError('server', 'Ollama sent an unexpected reply');
+    return reply.data;
   }
 }

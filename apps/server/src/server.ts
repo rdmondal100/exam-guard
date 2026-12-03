@@ -77,9 +77,8 @@ async function start(
     },
     grading: {
       // The Settings provider, with the key main keeps encrypted (M43, M69).
-      ...(config.fakeGrader
-        ? { source: syntheticSource() }
-        : { getKey: (provider) => keys.request(provider) }),
+      getKey: (provider) => keys.request(provider),
+      ...(config.fakeGrader ? { source: syntheticSource() } : {}),
     },
   });
   // Screenshot retention (M44) before anything is served; a failure must not stop the server.

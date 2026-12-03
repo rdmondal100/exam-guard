@@ -10,6 +10,7 @@ export function settingsRoutes(deps: SettingsControllerDeps, requireLogin: Reque
   const router = Router();
   router.get('/settings', requireLogin, settings.get);
   router.patch('/settings', requireLogin, settings.update);
+  router.post('/settings/ai/test', requireLogin, settings.testAi);
   router.post('/settings/backup', requireLogin, settings.backup);
   router.post('/settings/retention/purge', requireLogin, settings.purgeScreenshots);
   router.get('/settings/cert', requireLogin, settings.cert);

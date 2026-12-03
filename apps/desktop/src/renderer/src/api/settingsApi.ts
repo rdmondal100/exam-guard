@@ -1,10 +1,12 @@
 import {
   AuthOkSchema,
+  AiTestResultSchema,
   AuthRecoveryStatusSchema,
   BackupResultSchema,
   CertInfoSchema,
   RetentionPurgeResultSchema,
   TeacherSettingsSchema,
+  type AiTestResult,
   type AuthRecoveryStatus,
   type BackupResult,
   type CertInfo,
@@ -23,6 +25,8 @@ export interface SettingsApi {
   update(patch: SettingsPatch): Promise<TeacherSettings>;
   /** Rejects `bad_password`, `rate_limited` or `invalid_body` (new password too short). */
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
+  /** M69: tries these AI settings with the saved key, without saving them. */
+  testAi(ai: TeacherSettings['ai']): Promise<AiTestResult>;
   recoveryQuestions(): Promise<AuthRecoveryStatus>;
   /** M68: rejects `bad_password`, `rate_limited` or `invalid_body`. */
   setRecovery(currentPassword: string, recovery: RecoveryAnswers): Promise<void>;
@@ -48,6 +52,7 @@ export function createSettingsApi(
         newPassword,
       });
     },
+    testAi: (ai) => call(connection, fetchFn, '/settings/ai/test', AiTestResultSchema, ai),
     recoveryQuestions: () => call(connection, fetchFn, '/auth/recovery', AuthRecoveryStatusSchema),
     setRecovery: async (currentPassword, recovery) => {
       await call(connection, fetchFn, '/auth/recovery', AuthOkSchema, {

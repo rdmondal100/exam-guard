@@ -77,6 +77,7 @@ export function teacherRoutes(c: Container, requireLogin: RequestHandler): Route
       {
         settings: c.settings,
         maintenance: c.maintenance,
+        checkAi: c.checkAi,
         ...(c.retention ? { retention: c.retention } : {}),
       },
       requireLogin,

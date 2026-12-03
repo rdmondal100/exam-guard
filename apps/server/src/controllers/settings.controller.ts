@@ -1,5 +1,10 @@
 import type { Request, Response } from 'express';
-import { SettingsPatchSchema, type RetentionPurgeResult } from '@examguard/shared';
+import {
+  AiTestBodySchema,
+  SettingsPatchSchema,
+  type RetentionPurgeResult,
+} from '@examguard/shared';
+import type { AiCheck } from '../services/grading/ai-check.js';
 import type { ScreenshotRetention } from '../services/screenshots/screenshot-retention.js';
 import type { MaintenanceService } from '../services/settings/maintenance-service.js';
 import type { SettingsService } from '../services/settings/settings-service.js';
@@ -8,6 +13,7 @@ import { ApiError } from '../utils/ApiError.js';
 export interface SettingsControllerDeps {
   settings: SettingsService;
   maintenance: MaintenanceService;
+  checkAi: AiCheck;
   /** Screenshot retention (M44); absent without a data folder. */
   retention?: ScreenshotRetention;
 }
@@ -16,6 +22,7 @@ export interface SettingsControllerDeps {
 export function createSettingsController({
   settings,
   maintenance,
+  checkAi,
   retention,
 }: SettingsControllerDeps) {
   return {
@@ -31,6 +38,13 @@ export function createSettingsController({
         });
       }
       res.json(settings.update(body.data));
+    },
+
+    /** M69: tries the AI settings the teacher sent; they are not saved here. */
+    async testAi(req: Request, res: Response): Promise<void> {
+      const body = AiTestBodySchema.safeParse(req.body);
+      if (!body.success) throw new ApiError(400, 'invalid_body', 'Invalid AI settings');
+      res.json(await checkAi(body.data));
     },
 
     /** Applies the retention setting now instead of at the next start. */

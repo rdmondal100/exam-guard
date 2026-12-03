@@ -485,7 +485,7 @@ Manual tests use the dev PC (teacher + student profiles, see CLAUDE.md "Dev safe
 - **Built:** three recovery questions at first setup and in Settings (migration 0021), **Forgot password?** on the login screen; colours moved to shadcn's Zinc base with the Blue theme. Manual: set up a fresh profile, log out, reset by the questions with different capitals; set the questions on an existing profile in Settings; look through both apps in light and dark.
 
 ### M69 More AI providers (user's request, 2026-12-04)
-- **Built:** Settings → AI grading chooses Google Gemini, OpenAI or a compatible service (base URL), or a local Ollama model; one saved key per provider (`EG_OPENAI_API_KEY` is the OpenAI dev fallback). Adapters in `services/grading/providers/` (`openai.ts`, `ollama.ts`) use plain `fetch`. Manual: grade a finished exam with each provider you have.
+- **Built:** Settings → AI grading chooses Google Gemini, OpenAI or a compatible service (base URL), or a local Ollama model; one saved key per provider (`EG_OPENAI_API_KEY` is the OpenAI dev fallback). Adapters in `services/grading/providers/` (`openai.ts`, `ollama.ts`) use plain `fetch`. **Test connection** (also run after saving the settings or a key) sends one tiny request and says whether it worked. Manual: grade a finished exam with each provider you have.
 
 ---
 

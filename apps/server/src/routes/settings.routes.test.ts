@@ -62,6 +62,13 @@ describe('settings (M43)', () => {
     });
   });
 
+  it('tests the AI connection with the settings sent, without saving them (M69)', async () => {
+    const res = await call('POST', '/settings/ai/test', { provider: 'gemini', model: 'm' });
+    expect(res.json()).toMatchObject({ ok: false, message: expect.stringContaining('API key') });
+    expect((await call('GET', '/settings')).json()).toEqual(DEFAULT_SETTINGS);
+    expect((await call('POST', '/settings/ai/test', { provider: 'other' })).statusCode).toBe(400);
+  });
+
   it('refuses invalid values and needs a login', async () => {
     const bad = await call('PATCH', '/settings', { grading: { concurrency: 0 } });
     expect(bad.statusCode).toBe(400);

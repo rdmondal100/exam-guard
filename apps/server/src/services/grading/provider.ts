@@ -47,6 +47,14 @@ export interface GradingProvider {
   gradeAnswer(input: GradingInput, options?: GradingOptions): Promise<ProviderResult>;
 }
 
+/** A real provider that can be tried before it is needed (M69). */
+export interface CheckableProvider extends GradingProvider {
+  /** One tiny request: rejects with a `ProviderError` when the key, model or address is wrong. */
+  check(signal?: AbortSignal): Promise<void>;
+}
+
+export const CHECK_PROMPT = 'Reply with the word OK.';
+
 /** Why a call failed, which decides whether the pipeline (M38) retries it. */
 export type ProviderErrorKind = 'rate_limit' | 'server' | 'auth' | 'bad_request' | 'network';
 

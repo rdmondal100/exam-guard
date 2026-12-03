@@ -1,11 +1,12 @@
 import { ApiError, GoogleGenAI, type GenerateContentParameters } from '@google/genai';
 import { PROMPT_VERSION, RESPONSE_JSON_SCHEMA, SYSTEM_PROMPT, buildUserPrompt } from '../prompt.js';
 import {
+  CHECK_PROMPT,
   ProviderError,
+  type CheckableProvider,
   errorKindForStatus,
   type GradingInput,
   type GradingOptions,
-  type GradingProvider,
   type ProviderResult,
 } from '../provider.js';
 
@@ -34,7 +35,7 @@ export interface GeminiOptions {
  * Google Gemini (docs/architecture.md §7): JSON output with a response schema, temperature 0.1.
  * Failed calls become `ProviderError`s so the pipeline knows which ones to retry.
  */
-export class GeminiProvider implements GradingProvider {
+export class GeminiProvider implements CheckableProvider {
   readonly id = 'gemini';
   readonly model: string;
   readonly promptVersion = PROMPT_VERSION;
@@ -43,6 +44,18 @@ export class GeminiProvider implements GradingProvider {
   constructor(options: GeminiOptions) {
     this.model = options.model ?? DEFAULT_GEMINI_MODEL;
     this.models = options.models ?? new GoogleGenAI({ apiKey: options.apiKey }).models;
+  }
+
+  async check(signal?: AbortSignal): Promise<void> {
+    try {
+      await this.models.generateContent({
+        model: this.model,
+        contents: [{ role: 'user', parts: [{ text: CHECK_PROMPT }] }],
+        ...(signal ? { config: { abortSignal: signal } } : {}),
+      });
+    } catch (e) {
+      throw toProviderError(e);
+    }
   }
 
   async gradeAnswer(input: GradingInput, options: GradingOptions = {}): Promise<ProviderResult> {

@@ -106,6 +106,16 @@ export const DEFAULT_SETTINGS: TeacherSettings = {
   retention: { screenshotDays: null },
 };
 
+/** `POST /settings/ai/test` (M69): the AI settings to try, saved or not. */
+export const AiTestBodySchema = TeacherSettingsSchema.shape.ai;
+
+/** Whether the provider answered one tiny request; `message` says why not. */
+export const AiTestResultSchema = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), ms: z.number().int().nonnegative() }),
+  z.object({ ok: z.literal(false), message: z.string() }),
+]);
+export type AiTestResult = z.infer<typeof AiTestResultSchema>;
+
 /** `PATCH /settings`: any sections, each one whole. */
 export const SettingsPatchSchema = TeacherSettingsSchema.partial();
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>;

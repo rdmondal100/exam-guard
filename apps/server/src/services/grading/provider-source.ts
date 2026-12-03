@@ -9,7 +9,8 @@ import { GeminiProvider } from './providers/gemini.js';
 import { OllamaProvider } from './providers/ollama.js';
 import { OpenAiProvider } from './providers/openai.js';
 import { SyntheticProvider } from './providers/synthetic.js';
-import type { GradingProvider } from './provider.js';
+import type { CheckableProvider, GradingProvider } from './provider.js';
+import type { FetchFn } from './providers/http.js';
 
 /** Builds the grader for one grading run (M38). */
 export interface ProviderSource {
@@ -30,42 +31,49 @@ const KEY_NAMES: Record<AiKeyProvider, string> = { gemini: 'Gemini', openai: 'Op
 export type GetAiKey = (provider: AiKeyProvider) => Promise<string | null>;
 
 /**
- * The provider chosen in Settings (M43, M69), read at the start of each run (and on resume). The
- * key is asked from main then, so it lives only in memory while grading. Gemini and OpenAI need
- * one (422 `no_api_key`); a compatible service at another address may go without, and Ollama
- * takes none.
+ * The provider for some AI settings, with its key asked from main now, so it lives only in memory
+ * while it is used. Gemini and OpenAI need one (422 `no_api_key`); a compatible service at another
+ * address may go without, and Ollama takes none.
  */
-export function settingsSource(ai: () => TeacherSettings['ai'], getKey: GetAiKey): ProviderSource {
-  const requireKey = async (provider: AiKeyProvider): Promise<string> => {
-    const apiKey = await getKey(provider);
+export async function createProvider(
+  { provider, model, baseUrl }: TeacherSettings['ai'],
+  getKey: GetAiKey,
+  fetchFn?: FetchFn,
+): Promise<CheckableProvider> {
+  const requireKey = async (name: AiKeyProvider): Promise<string> => {
+    const apiKey = await getKey(name);
     if (apiKey) return apiKey;
     throw new GradingError(
       422,
       'no_api_key',
-      `No ${KEY_NAMES[provider]} API key is set. Add one in Settings → AI grading.`,
+      `No ${KEY_NAMES[name]} API key is set. Add one in Settings → AI grading.`,
     );
   };
+  const http = fetchFn ? { fetchFn } : {};
+  switch (provider) {
+    case 'gemini':
+      return new GeminiProvider({ apiKey: await requireKey('gemini'), model });
+    case 'openai': {
+      const apiKey = baseUrl ? ((await getKey('openai')) ?? '') : await requireKey('openai');
+      const url = baseUrl || DEFAULT_AI_BASE_URLS.openai;
+      return new OpenAiProvider({ apiKey, model, baseUrl: url, ...http });
+    }
+    case 'ollama':
+      return new OllamaProvider({
+        model,
+        baseUrl: baseUrl || DEFAULT_AI_BASE_URLS.ollama,
+        ...http,
+      });
+  }
+}
+
+/** The provider chosen in Settings (M43, M69), read at the start of each run (and on resume). */
+export function settingsSource(ai: () => TeacherSettings['ai'], getKey: GetAiKey): ProviderSource {
   return {
     get id() {
       return ai().provider;
     },
-    create: async () => {
-      const { provider, model, baseUrl } = ai();
-      switch (provider) {
-        case 'gemini':
-          return new GeminiProvider({ apiKey: await requireKey('gemini'), model });
-        case 'openai': {
-          const apiKey = baseUrl ? ((await getKey('openai')) ?? '') : await requireKey('openai');
-          return new OpenAiProvider({
-            apiKey,
-            model,
-            baseUrl: baseUrl || DEFAULT_AI_BASE_URLS.openai,
-          });
-        }
-        case 'ollama':
-          return new OllamaProvider({ model, baseUrl: baseUrl || DEFAULT_AI_BASE_URLS.ollama });
-      }
-    },
+    create: () => createProvider(ai(), getKey),
   };
 }
 

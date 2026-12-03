@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS, type TeacherSettings } from '@examguard/shared';
 import { describe, expect, it } from 'vitest';
+import { createAiCheck } from '../ai-check.js';
 import type { GradingInput } from '../provider.js';
 import { settingsSource } from '../provider-source.js';
 import type { FetchFn } from './http.js';
@@ -114,6 +115,29 @@ describe('Ollama provider (M69)', () => {
     const { sent, fetchFn } = service([200, {}]);
     const long = { ...INPUT, answer: { language: null, content: 'x'.repeat(60_000) } };
     await expect(make(fetchFn).gradeAnswer(long)).rejects.toMatchObject({ kind: 'bad_request' });
+    expect(sent).toHaveLength(0);
+  });
+});
+
+describe('connection test (M69)', () => {
+  const ai: TeacherSettings['ai'] = { provider: 'ollama', model: 'llama3.1:8b', baseUrl: '' };
+  const check = (fetchFn: FetchFn) => createAiCheck(() => Promise.resolve(null), fetchFn);
+
+  it('succeeds when the provider answers one tiny request', async () => {
+    const { sent, fetchFn } = service([200, { message: { content: 'OK' } }]);
+    await expect(check(fetchFn)(ai)).resolves.toMatchObject({ ok: true });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.body).toMatchObject({ options: { num_predict: 5 } });
+  });
+
+  it('says why it failed: a wrong model, no server, no key', async () => {
+    const wrong = await check(service([404, {}]).fetchFn)(ai);
+    expect(wrong).toMatchObject({ ok: false, message: expect.stringContaining('model name') });
+    const offline = await check(() => Promise.reject(new Error('ECONNREFUSED')))(ai);
+    expect(offline).toEqual({ ok: false, message: 'Could not reach the AI provider' });
+    const { sent, fetchFn } = service([200, chatReply]);
+    const noKey = await check(fetchFn)({ ...ai, provider: 'openai' });
+    expect(noKey).toMatchObject({ ok: false, message: expect.stringContaining('API key') });
     expect(sent).toHaveLength(0);
   });
 });

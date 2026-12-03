@@ -26,6 +26,7 @@ import { StudentDeadlines } from './services/exams/student-deadlines.js';
 import { ConnectionEvents } from './services/hosting/connection-events.js';
 import { HostingManager, type HostingManagerDeps } from './services/hosting/hosting-manager.js';
 import { GradingService, type GradingServiceDeps } from './services/grading/grading-service.js';
+import { createAiCheck, type AiCheck } from './services/grading/ai-check.js';
 import { settingsSource, type GetAiKey } from './services/grading/provider-source.js';
 import { ReviewService } from './services/grading/review-service.js';
 import { StudentAnswersService } from './services/answers/student-answers.js';
@@ -124,6 +125,8 @@ export interface Container {
   /** The teacher's settings, backup and certificate (M43). */
   settings: SettingsService;
   maintenance: MaintenanceService;
+  /** M69: the Settings screen's AI connection test. */
+  checkAi: AiCheck;
   /** Screenshot retention (M44); present with a data folder. */
   retention?: ScreenshotRetention;
   live?: Live;
@@ -166,7 +169,8 @@ export function createContainer({
       days: () => settings.get().retention.screenshotDays,
       ...(now ? { now } : {}),
     });
-  const { getKey, ...pipelineOptions } = gradingOptions ?? {};
+  const { getKey = () => Promise.resolve(null), ...pipelineOptions } = gradingOptions ?? {};
+  const checkAi = createAiCheck(getKey);
   const grading = new GradingService({
     exams,
     questions,
@@ -174,7 +178,7 @@ export function createContainer({
     grades,
     evaluations,
     queue: new ReevaluateQueueRepo(db),
-    source: settingsSource(() => settings.get().ai, getKey ?? (() => Promise.resolve(null))),
+    source: settingsSource(() => settings.get().ai, getKey),
     concurrencyOf: () => settings.get().grading.concurrency,
     ...pipelineOptions,
     ...(now ? { now } : {}),
@@ -223,6 +227,7 @@ export function createContainer({
     actions,
     ...(examFiles ? { examFiles } : {}),
     ...(screenshots ? { screenshots } : {}),
+    checkAi,
     grading,
     review,
     studentAnswers,

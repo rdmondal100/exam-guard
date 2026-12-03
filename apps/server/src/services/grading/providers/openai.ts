@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { PROMPT_VERSION, RESPONSE_JSON_SCHEMA, SYSTEM_PROMPT, buildUserPrompt } from '../prompt.js';
 import {
+  CHECK_PROMPT,
   ProviderError,
+  type CheckableProvider,
   type GradingInput,
   type GradingOptions,
-  type GradingProvider,
   type ProviderResult,
 } from '../provider.js';
 import { postJson, trimUrl, type FetchFn } from './http.js';
@@ -30,13 +31,17 @@ export interface OpenAiOptions {
  * response schema; a service or model that refuses that request (400) is asked again with only the
  * messages, the schema written into the instruction.
  */
-export class OpenAiProvider implements GradingProvider {
+export class OpenAiProvider implements CheckableProvider {
   readonly id = 'openai';
   readonly model: string;
   readonly promptVersion = PROMPT_VERSION;
 
   constructor(private readonly options: OpenAiOptions) {
     this.model = options.model;
+  }
+
+  async check(signal?: AbortSignal): Promise<void> {
+    await this.chat({ messages: [{ role: 'user', content: CHECK_PROMPT }] }, signal);
   }
 
   async gradeAnswer(input: GradingInput, options: GradingOptions = {}): Promise<ProviderResult> {
