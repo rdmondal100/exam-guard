@@ -34,6 +34,12 @@ describe('ClipboardClear', () => {
     expect(clears).toBe(3);
   });
 
+  it('keeps the clipboard when the teacher allows copy-paste from outside', () => {
+    let clears = 0;
+    new ClipboardClear(() => clears++).onExam(exam({ pasteAllowed: true }));
+    expect(clears).toBe(0);
+  });
+
   it('does nothing without an exam', () => {
     let clears = 0;
     new ClipboardClear(() => clears++).onExam(null);

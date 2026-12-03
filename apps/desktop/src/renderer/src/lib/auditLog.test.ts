@@ -32,6 +32,8 @@ describe('describeAudit', () => {
     [row('extend', { minutes: 5 }, true), 'Added 5 minutes'],
     [row('terminal', { enabled: true, minutes: 30 }), 'Turned the terminal on for 30 minutes'],
     [row('terminal', { enabled: false, reason: 'time_up' }), 'The terminal window ran out'],
+    [row('fullscreen', { required: false }), 'Allowed a normal (minimizable) exam window'],
+    [row('fullscreen', { required: true }), 'Required the fullscreen exam window'],
     [row('internet', { enabled: false }), 'Blocked the internet'],
     [row('grade_edit', { q: 1 }), 'grade_edit {"q":1}'],
   ])('case %#', (entry, text) => {

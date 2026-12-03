@@ -8,6 +8,8 @@ import {
   ExamsSchema,
   ExamSummarySchema,
   HostingInfoSchema,
+  FullscreenResultSchema,
+  PasteResultSchema,
   PauseResultSchema,
   StartResultSchema,
   TerminalActionResultSchema,
@@ -24,6 +26,8 @@ import {
   type ExamSummary,
   type ExamUpdateBody,
   type HostingInfo,
+  type FullscreenResult,
+  type PasteResult,
   type PauseResult,
   type ServerConnection,
   type Severity,
@@ -69,6 +73,10 @@ export interface ExamApi {
   broadcast(id: string, message: Omit<BroadcastAction, 'type'>): Promise<BroadcastResult>;
   /** Pause or resume a running exam for everyone (M58); `invalid_state` when it is not running. */
   setPaused(id: string, paused: boolean): Promise<PauseResult>;
+  /** The copy-paste switch for everyone (outside pastes allowed or blocked); hosting or running. */
+  setPasteAllowed(id: string, allowed: boolean): Promise<PasteResult>;
+  /** The fullscreen switch for everyone (M67): off = a normal, minimizable student window. */
+  setFullscreen(id: string, required: boolean): Promise<FullscreenResult>;
   /** The teacher action log (M36), newest first, in any exam state. */
   auditLog(id: string): Promise<AuditEntry[]>;
   /** One student's terminal events and transcript, in any exam state. */
@@ -143,6 +151,16 @@ export function createExamApi(connection: ServerConnection, fetchFn: FetchFn = f
     setPaused: (id, paused) =>
       call(connection, fetchFn, `${path(id)}/actions`, PauseResultSchema, {
         type: paused ? 'pause' : 'resume',
+      }),
+    setPasteAllowed: (id, allowed) =>
+      call(connection, fetchFn, `${path(id)}/actions`, PasteResultSchema, {
+        type: 'paste',
+        allowed,
+      }),
+    setFullscreen: (id, required) =>
+      call(connection, fetchFn, `${path(id)}/actions`, FullscreenResultSchema, {
+        type: 'fullscreen',
+        required,
       }),
     auditLog: async (id) =>
       (await call(connection, fetchFn, `${path(id)}/actions`, AuditResponseSchema)).actions,

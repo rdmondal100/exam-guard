@@ -17,15 +17,23 @@ function selectedText(): string {
  * The paste guard of the exam window (M25): text copied or cut inside the window may be pasted
  * anywhere in it; any other text pasted or dropped is blocked and reported to main, which logs a
  * `paste_blocked` event. `onAllowed` hears each paste or drop let through (the large-insertion
- * watch, M27). Returns when the last paste was blocked, for a short notice.
+ * watch, M27). With `allowOutside` (the teacher's copy-paste switch) every paste and drop is let
+ * through. Returns when the last paste was blocked, for a short notice.
  */
-export function usePasteGuard(onAllowed?: (text: string) => void): number | null {
+export function usePasteGuard(
+  onAllowed?: (text: string) => void,
+  allowOutside = false,
+): number | null {
   const [blockedAt, setBlockedAt] = useState<number | null>(null);
-  // Read through a ref so a new callback does not re-register the listeners.
+  // Read through refs so a new callback or switch does not re-register the listeners.
   const allowedRef = useRef(onAllowed);
+  const outsideRef = useRef(allowOutside);
   useEffect(() => {
     allowedRef.current = onAllowed;
   }, [onAllowed]);
+  useEffect(() => {
+    outsideRef.current = allowOutside;
+  }, [allowOutside]);
 
   useEffect(() => {
     const guard = new PasteGuard();
@@ -37,7 +45,7 @@ export function usePasteGuard(onAllowed?: (text: string) => void): number | null
       if (e.clipboardData) watchClipboardWrites(e.clipboardData, guard);
     };
     const block = (e: Event, text: string) => {
-      const report = checkPaste(guard, text, e.target);
+      const report = outsideRef.current ? null : checkPaste(guard, text, e.target);
       if (!report) return allowedRef.current?.(text);
       e.preventDefault();
       e.stopImmediatePropagation();

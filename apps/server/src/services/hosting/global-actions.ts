@@ -4,7 +4,12 @@ import type {
   ExamState,
   ExtendAllAction,
   ExtendAllResult,
+  FullscreenAction,
+  FullscreenResult,
+  PasteAction,
+  PasteResult,
   PauseResult,
+  SessionState,
 } from '@examguard/shared';
 import type { ExamRepo } from '../../db/repositories/exam.repo.js';
 import type { ExamStudentRepo } from '../../db/repositories/examStudent.repo.js';
@@ -16,10 +21,19 @@ import type { TeacherMessages } from './teacher-messages.js';
 import type { TerminalSwitch } from './terminal-switch.js';
 
 export interface GlobalActionsDeps {
-  exams: Pick<ExamRepo, 'get' | 'addGlobalExtension' | 'timing' | 'pause' | 'resume'>;
+  exams: Pick<
+    ExamRepo,
+    | 'get'
+    | 'addGlobalExtension'
+    | 'timing'
+    | 'pause'
+    | 'resume'
+    | 'setPasteAllowed'
+    | 'setFullscreen'
+  >;
   students: Pick<ExamStudentRepo, 'working' | 'joinedIds'>;
   actions: Pick<TeacherActionRepo, 'insert'>;
-  hub: Pick<SessionHub, 'sendTo'>;
+  hub: Pick<SessionHub, 'sendTo' | 'isConnected'>;
   messages: Pick<TeacherMessages, 'send'>;
   deadlines: Pick<StudentDeadlines, 'forStudent'>;
   /** Moves the terminal's "N minutes" window by the pause on resume (M60). */
@@ -29,7 +43,7 @@ export interface GlobalActionsDeps {
 
 /**
  * The teacher's actions for the whole exam (M36, M58): extra time for everyone, a broadcast popup,
- * and pause/resume.
+ * pause/resume and the copy-paste and fullscreen switches.
  * Ending the exam for everyone is `HostingManager.endExam`. Each is written to `teacher_actions`.
  */
 export class GlobalActions {
@@ -102,6 +116,33 @@ export class GlobalActions {
   }
 
   /**
+   * The copy-paste switch for everyone: while on, the student apps let text copied outside the
+   * exam be pasted (not blocked or logged). Stored on the exam, so late joiners and reconnects get
+   * it with their state.
+   */
+  paste(examId: string, action: PasteAction): PasteResult {
+    this.requireState(examId, ['hosting', 'running'], 'Copy-paste needs a hosted or running exam');
+    const now = this.deps.now();
+    this.deps.exams.setPasteAllowed(examId, action.allowed, now);
+    const delivered = this.pushToJoined(examId, { pasteAllowed: action.allowed });
+    this.log(examId, 'paste', { allowed: action.allowed }, now);
+    return { ok: true, pasteAllowed: action.allowed, delivered };
+  }
+
+  /**
+   * The fullscreen switch for everyone (M67): off, the student exam window is a normal window that
+   * can be minimized and resized (it still cannot be closed). Stored on the exam like `paste`.
+   */
+  fullscreen(examId: string, action: FullscreenAction): FullscreenResult {
+    this.requireState(examId, ['hosting', 'running'], 'Fullscreen needs a hosted or running exam');
+    const now = this.deps.now();
+    this.deps.exams.setFullscreen(examId, action.required, now);
+    const delivered = this.pushToJoined(examId, { fullscreen: action.required });
+    this.log(examId, 'fullscreen', { required: action.required }, now);
+    return { ok: true, fullscreen: action.required, delivered };
+  }
+
+  /**
    * The exam's shared end (no personal extension), the extra time for all in minutes, and when it
    * was paused (M58).
    */
@@ -121,6 +162,16 @@ export class GlobalActions {
   private pauseResult(examId: string): PauseResult {
     const { deadline, pausedAt } = this.timing(examId);
     return { ok: true, pausedAt, deadline };
+  }
+
+  /** A state change for every joined student; returns how many were connected. */
+  private pushToJoined(examId: string, state: Partial<SessionState>): number {
+    let delivered = 0;
+    for (const id of this.deps.students.joinedIds(examId)) {
+      this.deps.hub.sendTo(id, { t: 'state', state });
+      if (this.deps.hub.isConnected(id)) delivered += 1;
+    }
+    return delivered;
   }
 
   private requireState(examId: string, allowed: ExamState[], message: string): void {

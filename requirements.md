@@ -111,7 +111,7 @@ ExamGuard AI is a Windows desktop examination platform for university computer l
 - Questions have an order; students can move freely between questions.
 
 ### 8.2 Student exam client
-- Fullscreen exam window that **cannot be closed** until the student submits or the teacher ends their exam. (The student can still switch to other apps — every switch is logged; see 8.5.)
+- Fullscreen exam window that **cannot be closed** until the student submits or the teacher ends their exam. The teacher can switch fullscreen off (exam settings or live, M67): the window is then a normal one the student can minimize and resize, still not closable. (The student can still switch to other apps — every switch is logged; see 8.5.)
 - Shows: question list, current question, timer (synced to server), connection status, a visible "monitoring active" indicator, submit button.
 - Written questions: plain text answer box.
 - Code questions: Monaco editor (see 8.3).
@@ -158,7 +158,7 @@ ExamGuard AI is a Windows desktop examination platform for university computer l
 The student app itself monitors the PC from when the exam starts until the student's exam ends. There is no agent, no service and no Rust code. **It observes and reports; it never blocks, closes or changes anything on the PC, and never touches the network.**
 
 **In-app protections (enforced by the ExamGuard app itself)**
-- **Exam window:** fullscreen, cannot be closed.
+- **Exam window:** fullscreen (unless the teacher switches it off, M67), cannot be closed.
 - **Clipboard:** cleared at exam start. The editor and answer boxes accept paste **only of text copied inside the exam**; outside pastes are blocked and logged.
 
 **Detection (logged, screenshotted, alerted)**

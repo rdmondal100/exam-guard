@@ -19,6 +19,8 @@ import { ErrorAlert } from '../common/ErrorAlert';
 import { KeyValueList } from '../common/KeyValueList';
 import { LoadingLine } from '../common/Spinner';
 import { GlobalActionsPanel } from './GlobalActionsPanel';
+import { FullscreenControl } from './FullscreenControl';
+import { PasteControl } from './PasteControl';
 import { TeacherExamTimer } from './TeacherExamTimer';
 import { TerminalControl } from './TerminalControl';
 
@@ -36,9 +38,9 @@ interface Props {
 }
 
 /**
- * PIN, addresses and fingerprint code for a hosted exam, the counts, the end time, the terminal
- * switch and the actions for everyone (M36). The students themselves are on the
- * monitoring board (M32).
+ * PIN, addresses and fingerprint code for a hosted exam, the counts, the end time, the terminal,
+ * copy-paste and fullscreen switches and the actions for everyone (M36). The students themselves
+ * are on the monitoring board (M32).
  */
 export function HostingPanel({ examId, api, roster, running, onStart, onStop, onEnd }: Props) {
   const [info, setInfo] = useState<HostingInfo | null>(null);
@@ -259,6 +261,10 @@ export function HostingPanel({ examId, api, roster, running, onStart, onStop, on
         <div className="grid gap-4 xl:grid-cols-2">
           {terminal && (
             <TerminalControl examId={examId} api={api} initial={terminal} onExpired={reloadInfo} />
+          )}
+          {info && <PasteControl examId={examId} api={api} initial={info.pasteAllowed ?? false} />}
+          {info && (
+            <FullscreenControl examId={examId} api={api} initial={info.fullscreen ?? true} />
           )}
           {info && (
             <GlobalActionsPanel

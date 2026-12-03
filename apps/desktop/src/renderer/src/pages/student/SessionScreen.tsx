@@ -97,6 +97,7 @@ function SessionBody({ name, examTitle, onLeave }: Props) {
           frozen={pausedAt !== null || exam.locked}
           terminalOn={exam.terminal.enabled}
           filesOn={exam.filesEnabled}
+          pasteAllowed={exam.pasteAllowed ?? false}
           practice={exam.practice ?? false}
           status={status}
         />

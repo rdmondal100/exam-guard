@@ -44,6 +44,8 @@ interface Props {
   terminalOn: boolean;
   /** The teacher's Files panel switch (the project folder explorer). */
   filesOn: boolean;
+  /** The teacher's copy-paste switch: text copied outside the exam may be pasted. */
+  pasteAllowed: boolean;
   /** A practice exam (M53): nothing is monitored or graded. */
   practice: boolean;
   status: SessionStatus;
@@ -63,6 +65,7 @@ export function ExamScreen({
   frozen,
   terminalOn,
   filesOn,
+  pasteAllowed,
   practice,
   status,
 }: Props) {
@@ -111,10 +114,10 @@ export function ExamScreen({
   const timeUp = useTick((now) => isTimeUp(deadline, now, status.offsetMs, pausedAt));
   // Questions the teacher added mid-exam (M58) are announced until dismissed.
   const addedQuestions = useAddedQuestions(questions);
-  // Only text copied inside the exam may be pasted (M25); typing far faster than a person is
-  // reported (M27), except the pastes the guard let through.
+  // Only text copied inside the exam may be pasted (M25), unless the teacher allows copy-paste;
+  // typing far faster than a person is reported (M27), except the pastes the guard let through.
   const insertionWatch = useInsertionWatch();
-  const pasteBlockedAt = usePasteGuard(insertionWatch.allow);
+  const pasteBlockedAt = usePasteGuard(insertionWatch.allow, pasteAllowed);
   const pasteNotice = useTick(
     (now) => pasteBlockedAt !== null && now - pasteBlockedAt < PASTE_NOTICE_MS,
   );

@@ -298,6 +298,8 @@ export class HostingManager {
       practice: exam?.practice ?? false,
       terminal: this.terminal.state(student.examId),
       filesEnabled: exam?.filesEnabled ?? true,
+      pasteAllowed: exam?.pasteAllowed ?? false,
+      fullscreen: exam?.fullscreen ?? true,
       runLimits: exams.runLimits(student.examId),
       examFiles: exam?.filesEnabled ? this.deps.examFiles.list(student.examId) : [],
       receipt: this.deps.finals.receiptFor(studentId),
@@ -463,6 +465,7 @@ export class HostingManager {
 
   private describe(active: Active): HostingInfo {
     const addresses = (this.deps.addresses ?? lanAddresses)();
+    const exam = this.deps.exams.get(active.examId);
     return {
       pin: active.pin,
       addresses,
@@ -470,6 +473,8 @@ export class HostingManager {
       fpCode: active.fpCode,
       terminal: this.terminal.state(active.examId),
       terminalPendingMinutes: this.terminal.pendingMinutes(active.examId),
+      pasteAllowed: exam?.pasteAllowed ?? false,
+      fullscreen: exam?.fullscreen ?? true,
       ...this.globalActions.timing(active.examId),
     };
   }

@@ -52,11 +52,45 @@ export type BroadcastAction = z.infer<typeof BroadcastActionSchema>;
 export const PauseActionSchema = z.object({ type: z.enum(['pause', 'resume']) });
 export type PauseAction = z.infer<typeof PauseActionSchema>;
 
+/** Allow or block, for every student at once, pasting text copied outside the exam. */
+export const PasteActionSchema = z.object({ type: z.literal('paste'), allowed: z.boolean() });
+export type PasteAction = z.infer<typeof PasteActionSchema>;
+
+/** Reply to `paste`. */
+export const PasteResultSchema = z.object({
+  ok: z.literal(true),
+  pasteAllowed: z.boolean(),
+  /** Connected students it went to (the rest get it when they reconnect). */
+  delivered: z.number().int().nonnegative(),
+});
+export type PasteResult = z.infer<typeof PasteResultSchema>;
+
+/**
+ * Require, for every student at once, the fullscreen exam window (M67). Off, the window is a
+ * normal one the student can minimize and resize; it still cannot be closed.
+ */
+export const FullscreenActionSchema = z.object({
+  type: z.literal('fullscreen'),
+  required: z.boolean(),
+});
+export type FullscreenAction = z.infer<typeof FullscreenActionSchema>;
+
+/** Reply to `fullscreen`. */
+export const FullscreenResultSchema = z.object({
+  ok: z.literal(true),
+  fullscreen: z.boolean(),
+  /** Connected students it went to (the rest get it when they reconnect). */
+  delivered: z.number().int().nonnegative(),
+});
+export type FullscreenResult = z.infer<typeof FullscreenResultSchema>;
+
 /** `POST /exams/:id/actions`: the exam-wide switches and the global actions (M36, M58). */
 export const ExamActionSchema = z.discriminatedUnion('type', [
   TerminalActionSchema,
   ExtendAllActionSchema,
   BroadcastActionSchema,
+  PasteActionSchema,
+  FullscreenActionSchema,
   z.object({ type: z.literal('pause') }),
   z.object({ type: z.literal('resume') }),
 ]);

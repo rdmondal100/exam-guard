@@ -68,6 +68,14 @@ export function describeAudit(entry: AuditEntry): string {
         ? 'Turned the terminal on'
         : `Turned the terminal on for ${minutes} minutes`;
     }
+    case 'paste':
+      return p.allowed === true
+        ? 'Allowed copy-paste from outside the exam'
+        : 'Blocked copy-paste from outside the exam';
+    case 'fullscreen':
+      return p.required === false
+        ? 'Allowed a normal (minimizable) exam window'
+        : 'Required the fullscreen exam window';
     // The internet switch is gone; older exams may still list it.
     case 'internet':
       return p.enabled === true ? 'Allowed the internet' : 'Blocked the internet';

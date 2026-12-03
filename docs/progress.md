@@ -36,6 +36,9 @@ Dev PC (i5-13600K), server in its own Node process, sim + teacher socket in anot
 - M51 UI on shadcn/ui — 2026-11-12 — forwardRef shadcn set, light/dark via `nativeTheme`, teacher Sidebar, ExamDetail tabs.
 - M58 Pause + mid-exam additions — 2026-11-13 — pause/resume (migration 0018, deadlines move by the pause, student overlay), questions/files added while hosting/running; protocol 4.
 - M59–M64 Audit batch — 2026-11-19 — security fixes, server-enforced pause, atomic offline queue, outbox keeps each buffer's newest save, socket/timer crash guards + rate limits + 60 s reconnect window after a restart, monitor watchdog (`monitor_stalled`), monotonic server clock, Submit status in the toolbar; protocol 5.
+- M65 Answer sheet — 2026-11-20 — per-student answers, live while writing.
+- M66 Copy-paste switch — 2026-11-20 — teacher allows/blocks outside pastes for everyone (settings + live), migration 0019; manual check pending.
+- M67 Fullscreen switch — 2026-11-27 — teacher requires fullscreen or allows a normal minimizable (not closable) window for everyone (settings + live), migration 0020; manual check pending.
 - M30 + M34 WebRTC live view — 2026-11-03 — `LiveRelay`, hidden capture window per session, `LiveView` with fast-thumbnail fallback; dev-PC harness passed (decisions.md). App icon, installer rebuilt.
 
 ## Known issues / open questions

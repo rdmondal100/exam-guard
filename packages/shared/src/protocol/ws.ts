@@ -161,6 +161,16 @@ export const SessionStateSchema = z.object({
   terminal: TerminalStateSchema,
   /** The teacher's Files panel switch for this exam (server-authoritative). */
   filesEnabled: z.boolean(),
+  /**
+   * The teacher's copy-paste switch: `true` lets text copied outside the exam be pasted (not
+   * blocked or logged). Absent from older servers = blocked.
+   */
+  pasteAllowed: z.boolean().optional(),
+  /**
+   * The teacher's fullscreen switch (M67): `false` lets the exam window be a normal window the
+   * student can minimize and resize (it still cannot be closed). Absent from older servers = fullscreen.
+   */
+  fullscreen: z.boolean().optional(),
   /** The run limits of this exam, fixed when hosting started (M43); defaults when absent. */
   runLimits: RunLimitsSchema.optional(),
   /** The files the teacher attached; students download them in the lobby (M15f). */

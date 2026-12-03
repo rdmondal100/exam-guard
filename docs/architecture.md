@@ -69,7 +69,11 @@ The Rust agent (service, helper, pipe, WFP internet switch, tamper lock, relaunc
 **Clipboard and paste (M25, in the app)**
 - Main empties the system clipboard when the student starts working on the exam (`main/clipboard/clipboardClear.ts`, on the `examWorking` edge; again after an app relaunch).
 - The renderer's paste guard (`hooks/usePasteGuard.ts` + `lib/pasteGuard.ts`) covers the whole exam screen: editors, answer boxes, Files editor, input fields, program console and terminal. Capture-phase `copy`/`cut` listeners on `window` remember the selection and wrap the event's `clipboardData.setData`, so the text Monaco and xterm write is remembered too (FNV-1a + length of the CRLF-normalised text, last 500). A capture-phase `paste` (or `drop` of text not dragged inside the window) whose text is not remembered is cancelled before Monaco or xterm see it, a short notice shows, and main logs `paste_blocked` (at most one per 2 s, the rest folded into `suppressed`).
+- **Teacher switch (M66):** with `state.pasteAllowed` (Students' tools in the exam settings, or Copy-paste on the hosting panel, live for everyone) the guard lets every paste and drop through, nothing is logged, and the clipboard is not emptied at the start. Switched off again, outside pastes are blocked from then on.
 - The default session denies the `clipboard-read` permission (`main/window/mainWindow.ts`), so Monaco's menu Paste cannot fall back to `navigator.clipboard.readText()` past the guard.
+
+**Exam window (M67)**
+- `main/window/examLock.ts` blocks close while the exam is working and keeps the window fullscreen (snapping back on `leave-full-screen`) unless `state.fullscreen` is `false` (Students' tools in the exam settings, or Exam window on the hosting panel, live for everyone). Off, the window leaves fullscreen and is maximized as a normal window the student can minimize and resize; close stays blocked and app switches are logged as before. Switched on again, a minimized window is restored and goes fullscreen.
 
 ## 4. Local code runner (student PC)
 - Lives in Electron main (`apps/desktop/src/main/runner/`). Language definitions are config entries: `{ id, label, fileName(code), compile?: argv[], run: argv[], monacoLanguage }`. Python (M15d) is such an entry (id `py`); Java (Stage 2) will be another.

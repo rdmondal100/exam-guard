@@ -19,6 +19,8 @@ const EXAM = {
     graceSec: 60,
   },
   filesEnabled: true,
+  pasteAllowed: false,
+  fullscreen: true,
   practice: false,
   createdAt: 1,
   updatedAt: 1,

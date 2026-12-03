@@ -51,6 +51,58 @@ describe('global actions (M36)', () => {
     expect((await act({ type: 'broadcast', kind: 'info', text: '' })).statusCode).toBe(400);
   });
 
+  it('switches copy-paste for everyone, live and for students who reconnect', async () => {
+    const ada = await live.student('1');
+    const bob = await live.student('2');
+    bob.peer.ws.close();
+    await new Promise((r) => setTimeout(r, 50));
+    const pasteOf = (m: { [k: string]: unknown } | undefined) =>
+      (m?.state as { pasteAllowed?: boolean } | undefined)?.pasteAllowed;
+    expect(pasteOf(ada.peer.last('welcome'))).toBe(false);
+
+    const res = await act({ type: 'paste', allowed: true });
+    expect(res.json()).toEqual({ ok: true, pasteAllowed: true, delivered: 1 });
+    await ada.peer.waitFor(() => pasteOf(ada.peer.last('state')) === true);
+    const again = await live.reconnect(bob.token);
+    await again.waitFor(() => again.last('welcome') !== undefined);
+    expect(pasteOf(again.last('welcome'))).toBe(true);
+    const info = (await live.call('GET', `/exams/${live.examId}/hosting`)).json() as object;
+    expect(info).toMatchObject({ pasteAllowed: true });
+    expect((await live.call('GET', `/exams/${live.examId}`)).json()).toMatchObject({
+      pasteAllowed: true,
+    });
+
+    await act({ type: 'paste', allowed: false });
+    await ada.peer.waitFor(() => pasteOf(ada.peer.last('state')) === false);
+    expect((await act({ type: 'paste' })).statusCode).toBe(400);
+  });
+
+  it('switches fullscreen for everyone, live and for students who reconnect (M67)', async () => {
+    const ada = await live.student('1');
+    const bob = await live.student('2');
+    bob.peer.ws.close();
+    await new Promise((r) => setTimeout(r, 50));
+    const fullOf = (m: { [k: string]: unknown } | undefined) =>
+      (m?.state as { fullscreen?: boolean } | undefined)?.fullscreen;
+    expect(fullOf(ada.peer.last('welcome'))).toBe(true);
+
+    const res = await act({ type: 'fullscreen', required: false });
+    expect(res.json()).toEqual({ ok: true, fullscreen: false, delivered: 1 });
+    await ada.peer.waitFor(() => fullOf(ada.peer.last('state')) === false);
+    const again = await live.reconnect(bob.token);
+    await again.waitFor(() => again.last('welcome') !== undefined);
+    expect(fullOf(again.last('welcome'))).toBe(false);
+    const info = (await live.call('GET', `/exams/${live.examId}/hosting`)).json() as object;
+    expect(info).toMatchObject({ fullscreen: false });
+    expect((await live.call('GET', `/exams/${live.examId}`)).json()).toMatchObject({
+      fullscreen: false,
+    });
+
+    await act({ type: 'fullscreen', required: true });
+    await ada.peer.waitFor(() => fullOf(ada.peer.last('state')) === true);
+    expect((await act({ type: 'fullscreen' })).statusCode).toBe(400);
+  });
+
   it('lists every action newest first with student names, the end for all included', async () => {
     const ada = await live.student('1');
     await live.start();

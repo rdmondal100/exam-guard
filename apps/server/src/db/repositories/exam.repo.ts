@@ -23,6 +23,8 @@ interface ExamRow {
   class_list_name: string | null;
   monitoring_json: string;
   files_enabled: number;
+  paste_allowed: number;
+  fullscreen: number;
   practice: number;
   created_at: number;
   updated_at: number;
@@ -41,7 +43,8 @@ export interface ExamTiming {
 }
 
 const SELECT = `SELECT e.id, e.title, e.state, e.duration_sec, e.class_list_id,
-    l.name AS class_list_name, e.monitoring_json, e.files_enabled, e.practice,
+    l.name AS class_list_name, e.monitoring_json, e.files_enabled, e.paste_allowed, e.fullscreen,
+    e.practice,
     e.created_at, e.updated_at
   FROM exams e LEFT JOIN class_lists l ON l.id = e.class_list_id`;
 
@@ -55,6 +58,8 @@ function toSummary(row: ExamRow): ExamSummary {
     classListName: row.class_list_name,
     monitoring: MonitoringSettingsSchema.parse(JSON.parse(row.monitoring_json)),
     filesEnabled: row.files_enabled === 1,
+    pasteAllowed: row.paste_allowed === 1,
+    fullscreen: row.fullscreen === 1,
     practice: row.practice === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -100,6 +105,8 @@ export class ExamRepo {
       body.classListId ?? null,
       body.monitoring ?? defaultMonitoring,
       body.filesEnabled ?? true,
+      body.pasteAllowed ?? false,
+      body.fullscreen ?? true,
       body.practice ?? false,
       now,
     );
@@ -113,7 +120,8 @@ export class ExamRepo {
     this.db
       .prepare(
         `UPDATE exams SET title = ?, duration_sec = ?, class_list_id = ?, monitoring_json = ?,
-           files_enabled = ?, practice = ?, updated_at = ? WHERE id = ?`,
+           files_enabled = ?, paste_allowed = ?, fullscreen = ?, practice = ?, updated_at = ?
+         WHERE id = ?`,
       )
       .run(
         patch.title ?? current.title,
@@ -121,6 +129,8 @@ export class ExamRepo {
         patch.classListId === undefined ? current.classListId : patch.classListId,
         JSON.stringify(patch.monitoring ?? current.monitoring),
         (patch.filesEnabled ?? current.filesEnabled) ? 1 : 0,
+        (patch.pasteAllowed ?? current.pasteAllowed) ? 1 : 0,
+        (patch.fullscreen ?? current.fullscreen) ? 1 : 0,
         (patch.practice ?? current.practice) ? 1 : 0,
         now,
         id,
@@ -144,6 +154,8 @@ export class ExamRepo {
         source.classListId,
         source.monitoring,
         source.filesEnabled,
+        source.pasteAllowed,
+        source.fullscreen,
         source.practice,
         now,
       );
@@ -208,6 +220,20 @@ export class ExamRepo {
       )
       .run(now, id);
     return this.get(id);
+  }
+
+  /** The teacher's live copy-paste switch. */
+  setPasteAllowed(id: string, allowed: boolean, now: number): void {
+    this.db
+      .prepare('UPDATE exams SET paste_allowed = ?, updated_at = ? WHERE id = ?')
+      .run(allowed ? 1 : 0, now, id);
+  }
+
+  /** The teacher's live fullscreen switch (M67). */
+  setFullscreen(id: string, required: boolean, now: number): void {
+    this.db
+      .prepare('UPDATE exams SET fullscreen = ?, updated_at = ? WHERE id = ?')
+      .run(required ? 1 : 0, now, id);
   }
 
   /** Adds extra time for everyone (M36), seconds. */
@@ -314,14 +340,16 @@ export class ExamRepo {
     classListId: string | null,
     monitoring: ExamSummary['monitoring'],
     filesEnabled: boolean,
+    pasteAllowed: boolean,
+    fullscreen: boolean,
     practice: boolean,
     now: number,
   ): void {
     this.db
       .prepare(
         `INSERT INTO exams (id, title, state, duration_sec, class_list_id, monitoring_json,
-           files_enabled, practice, created_at, updated_at)
-         VALUES (?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?)`,
+           files_enabled, paste_allowed, fullscreen, practice, created_at, updated_at)
+         VALUES (?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
@@ -330,6 +358,8 @@ export class ExamRepo {
         classListId,
         JSON.stringify(monitoring),
         filesEnabled ? 1 : 0,
+        pasteAllowed ? 1 : 0,
+        fullscreen ? 1 : 0,
         practice ? 1 : 0,
         now,
         now,

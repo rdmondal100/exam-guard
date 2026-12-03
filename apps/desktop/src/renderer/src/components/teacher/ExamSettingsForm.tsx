@@ -25,6 +25,10 @@ export interface ExamFormValues {
   classListId: string | null;
   monitoring: MonitoringSettings;
   filesEnabled: boolean;
+  /** Students may paste text copied outside the exam. */
+  pasteAllowed: boolean;
+  /** The student window is fullscreen while working (M67). */
+  fullscreen: boolean;
   /** A practice exam (M53): nothing is monitored, recorded or graded. */
   practice: boolean;
 }
@@ -50,6 +54,8 @@ export function ExamSettingsForm({ exam, classLists, defaults, onSubmit, onCance
     exam?.monitoring ?? defaults?.monitoring ?? DEFAULT_MONITORING,
   );
   const [filesEnabled, setFilesEnabled] = useState(exam?.filesEnabled ?? true);
+  const [pasteAllowed, setPasteAllowed] = useState(exam?.pasteAllowed ?? false);
+  const [fullscreen, setFullscreen] = useState(exam?.fullscreen ?? true);
   const [practice, setPractice] = useState(exam?.practice ?? false);
   const [apps, setApps] = useState(monitoring.highSeverityApps.join(', '));
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +75,8 @@ export function ExamSettingsForm({ exam, classLists, defaults, onSubmit, onCance
         durationMin: minutes,
         classListId: classListId === '' ? null : classListId,
         filesEnabled,
+        pasteAllowed,
+        fullscreen,
         practice,
         monitoring: {
           ...monitoring,
@@ -126,16 +134,28 @@ export function ExamSettingsForm({ exam, classLists, defaults, onSubmit, onCance
         <CardHeader>
           <CardTitle>Students&apos; tools</CardTitle>
           <CardDescription>
-            Files stay on the student&apos;s PC and are not submitted. The exam terminal is switched
-            on and off while the exam runs.
+            Files stay on the student&apos;s PC and are not submitted. The exam terminal, copy-paste
+            and fullscreen can also be switched while the exam runs.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-3">
           <ToggleField
             checked={filesEnabled}
             onCheckedChange={setFilesEnabled}
             label="Files panel"
             description="Students can create, read and write files in their project folder."
+          />
+          <ToggleField
+            checked={pasteAllowed}
+            onCheckedChange={setPasteAllowed}
+            label="Allow pasting from outside the exam"
+            description="Off: students paste only what they copied inside the exam; other pastes are blocked and logged."
+          />
+          <ToggleField
+            checked={fullscreen}
+            onCheckedChange={setFullscreen}
+            label="Fullscreen exam window"
+            description="Off: students can minimize and resize the exam window. It still cannot be closed, and switching apps is logged."
           />
         </CardContent>
       </Card>

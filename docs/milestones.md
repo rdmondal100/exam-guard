@@ -475,6 +475,12 @@ Manual tests use the dev PC (teacher + student profiles, see CLAUDE.md "Dev safe
 ### M65 Per-student answer sheet and live answers (user's request, 2026-11-20)
 - **Built:** `GET /exams/:id/students/:sid/answers` (final answers with receipt and grade once submitted, else the newest autosave per question); Monitoring tab → student → **Answers** opens `StudentAnswersDialog` (every question, code in a read-only Monaco, refreshed every 10 s while the student is still writing). Works during and after the exam and for practice exams.
 
+### M66 Teacher copy-paste switch (user's request, 2026-11-20)
+- **Built:** per-exam `pasteAllowed` (migration 0019, default off), set in the exam settings or live from the hosting panel (`{type:'paste', allowed}` action) for every student; while on, the student app lets outside pastes through unlogged and skips the clipboard clear at start. Manual: host, paste text copied in Notepad (blocked), switch on (pasted), switch off (blocked again).
+
+### M67 Teacher fullscreen switch (user's request, 2026-11-27)
+- **Built:** per-exam `fullscreen` (migration 0020, default on), set in the exam settings or live from the hosting panel (`{type:'fullscreen', required}` action) for every student; off, the student exam window leaves fullscreen and is maximized as a normal window that can be minimized and resized, still not closable (`ExamLock`). Manual: host, join, switch off (window can be minimized, Alt+F4 still blocked), switch on (restored to fullscreen).
+
 ---
 
 ## Stage 2 (not broken down)

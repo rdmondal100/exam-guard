@@ -103,6 +103,7 @@ export function startStudent({ userData, examLock }: StartContext): AppStart {
         win.webContents.send(IPC.answerStatus, status);
     },
     onExam: (exam) => {
+      examLock.setFullscreen(exam.fullscreen ?? true);
       examLock.setActive(examWorking(exam));
       // The exam is over for this student (submitted, ended): a program still running stops.
       if (!examWorking(exam)) stopRun();

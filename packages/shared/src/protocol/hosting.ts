@@ -14,6 +14,10 @@ export const HostingInfoSchema = z.object({
   terminal: TerminalStateSchema,
   /** An "on for N minutes" window that starts counting at Start. */
   terminalPendingMinutes: z.number().int().nullable(),
+  /** The copy-paste switch: students may paste text copied outside the exam. */
+  pasteAllowed: z.boolean().optional(),
+  /** The fullscreen switch (M67): the student window is fullscreen while working. */
+  fullscreen: z.boolean().optional(),
   /** The exam's shared end (server time, extra time for all included); `null` before Start (M36). */
   deadline: z.number().nullable(),
   /** Extra time everyone got, minutes (M36). */

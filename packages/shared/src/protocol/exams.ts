@@ -37,6 +37,10 @@ export const ExamSummarySchema = z.object({
   monitoring: MonitoringSettingsSchema,
   /** Whether students get the Files panel (their project folder). */
   filesEnabled: z.boolean(),
+  /** Students may paste text copied outside the exam (not blocked or logged). */
+  pasteAllowed: z.boolean(),
+  /** The student window is fullscreen while working (M67); off = a normal, minimizable window. */
+  fullscreen: z.boolean(),
   /** A practice exam (M53): hosted like a real one, but nothing is monitored, recorded or graded. */
   practice: z.boolean(),
   createdAt: z.number(),
@@ -54,6 +58,8 @@ export const ExamCreateBodySchema = z.object({
   classListId: z.string().nullable().optional(),
   monitoring: MonitoringSettingsSchema.optional(),
   filesEnabled: z.boolean().optional(),
+  pasteAllowed: z.boolean().optional(),
+  fullscreen: z.boolean().optional(),
   practice: z.boolean().optional(),
 });
 export type ExamCreateBody = z.infer<typeof ExamCreateBodySchema>;
@@ -65,6 +71,8 @@ export const ExamUpdateBodySchema = z.object({
   classListId: z.string().nullable().optional(),
   monitoring: MonitoringSettingsSchema.optional(),
   filesEnabled: z.boolean().optional(),
+  pasteAllowed: z.boolean().optional(),
+  fullscreen: z.boolean().optional(),
   practice: z.boolean().optional(),
 });
 export type ExamUpdateBody = z.infer<typeof ExamUpdateBodySchema>;
