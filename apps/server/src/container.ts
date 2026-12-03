@@ -26,7 +26,7 @@ import { StudentDeadlines } from './services/exams/student-deadlines.js';
 import { ConnectionEvents } from './services/hosting/connection-events.js';
 import { HostingManager, type HostingManagerDeps } from './services/hosting/hosting-manager.js';
 import { GradingService, type GradingServiceDeps } from './services/grading/grading-service.js';
-import { geminiSource } from './services/grading/provider-source.js';
+import { settingsSource, type GetAiKey } from './services/grading/provider-source.js';
 import { ReviewService } from './services/grading/review-service.js';
 import { StudentAnswersService } from './services/answers/student-answers.js';
 import { ResultsService } from './services/results/results-service.js';
@@ -72,12 +72,12 @@ export interface ContainerOptions {
     /** How long a student may be offline before `network_lost`; tests shorten it. */
     networkGraceMs?: number;
   };
-  /** The grader and pipeline settings (M38). Without it, grading asks for a Gemini key and gets none. */
+  /** The grader and pipeline settings (M38). Without it, grading asks for an AI key and gets none. */
   grading?: Partial<
     Pick<GradingServiceDeps, 'source' | 'concurrency' | 'backoffMs' | 'progressMs'>
   > & {
-    /** Asks main for the AI key (Gemini with the Settings model) when there is no `source`. */
-    getKey?: () => Promise<string | null>;
+    /** Asks main for a provider's key (the Settings provider) when there is no `source`. */
+    getKey?: GetAiKey;
   };
   /** The app data folder for backups and exports (M42). Defaults to the hosting data folder. */
   dataDir?: string;
@@ -174,7 +174,7 @@ export function createContainer({
     grades,
     evaluations,
     queue: new ReevaluateQueueRepo(db),
-    source: geminiSource(getKey ?? (() => Promise.resolve(null)), () => settings.get().ai.model),
+    source: settingsSource(() => settings.get().ai, getKey ?? (() => Promise.resolve(null))),
     concurrencyOf: () => settings.get().grading.concurrency,
     ...pipelineOptions,
     ...(now ? { now } : {}),

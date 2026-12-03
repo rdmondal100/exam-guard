@@ -8,6 +8,7 @@ import {
 import type { TeacherRepo } from '../db/repositories/teacher.repo.js';
 import type { AuthState } from '../services/auth/auth-state.js';
 import type { LoginLimiter } from '../services/auth/login-limiter.js';
+import { hashRecovery } from '../services/auth/recovery.js';
 import { ApiError } from '../utils/ApiError.js';
 import { hashPassword, verifyPassword } from '../utils/passwordHash.js';
 
@@ -16,6 +17,16 @@ export interface AuthControllerDeps {
   state: AuthState;
   limiter: LoginLimiter;
   now?: () => number;
+}
+
+/** 429 while the login is locked out after too many wrong tries. */
+export function assertNotLocked(limiter: LoginLimiter): void {
+  const retryAfterSec = limiter.retryAfterSec();
+  if (retryAfterSec > 0) {
+    throw new ApiError(429, 'rate_limited', 'Too many attempts. Try again later.', {
+      retryAfterSec,
+    });
+  }
 }
 
 /** First-run password setup, login, logout and the status the UI gates on. */
@@ -41,8 +52,9 @@ export function createAuthController({
       }
       if (teacher.exists()) throw new ApiError(409, 'already_setup', 'A password is already set');
       const hash = await hashPassword(body.data.password);
+      const recovery = body.data.recovery && (await hashRecovery(body.data.recovery));
       try {
-        teacher.create(hash, now());
+        teacher.create(hash, now(), recovery);
       } catch {
         throw new ApiError(409, 'already_setup', 'A password is already set');
       }
@@ -56,12 +68,7 @@ export function createAuthController({
 
       const hash = teacher.getPasswordHash();
       if (hash === undefined) throw new ApiError(409, 'setup_required', 'Set a password first');
-      const retryAfterSec = limiter.retryAfterSec();
-      if (retryAfterSec > 0) {
-        throw new ApiError(429, 'rate_limited', 'Too many attempts. Try again later.', {
-          retryAfterSec,
-        });
-      }
+      assertNotLocked(limiter);
       // Counted before the (slow) check, so parallel tries cannot all pass the lockout check.
       limiter.recordFailure();
       if (!(await verifyPassword(body.data.password, hash))) {
@@ -90,12 +97,7 @@ export function createAuthController({
       }
       const hash = teacher.getPasswordHash();
       if (hash === undefined) throw new ApiError(409, 'setup_required', 'Set a password first');
-      const retryAfterSec = limiter.retryAfterSec();
-      if (retryAfterSec > 0) {
-        throw new ApiError(429, 'rate_limited', 'Too many attempts. Try again later.', {
-          retryAfterSec,
-        });
-      }
+      assertNotLocked(limiter);
       limiter.recordFailure();
       if (!(await verifyPassword(body.data.currentPassword, hash))) {
         throw new ApiError(401, 'bad_password', 'The current password is wrong');

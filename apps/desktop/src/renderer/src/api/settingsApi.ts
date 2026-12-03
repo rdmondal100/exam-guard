@@ -1,11 +1,14 @@
 import {
   AuthOkSchema,
+  AuthRecoveryStatusSchema,
   BackupResultSchema,
   CertInfoSchema,
   RetentionPurgeResultSchema,
   TeacherSettingsSchema,
+  type AuthRecoveryStatus,
   type BackupResult,
   type CertInfo,
+  type RecoveryAnswers,
   type RetentionPurgeResult,
   type ServerConnection,
   type SettingsPatch,
@@ -20,6 +23,9 @@ export interface SettingsApi {
   update(patch: SettingsPatch): Promise<TeacherSettings>;
   /** Rejects `bad_password`, `rate_limited` or `invalid_body` (new password too short). */
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
+  recoveryQuestions(): Promise<AuthRecoveryStatus>;
+  /** M68: rejects `bad_password`, `rate_limited` or `invalid_body`. */
+  setRecovery(currentPassword: string, recovery: RecoveryAnswers): Promise<void>;
   backup(): Promise<BackupResult>;
   cert(): Promise<CertInfo>;
   /** Rejects `hosting_active` while an exam is hosted or running. */
@@ -40,6 +46,13 @@ export function createSettingsApi(
       await call(connection, fetchFn, '/auth/change', AuthOkSchema, {
         currentPassword,
         newPassword,
+      });
+    },
+    recoveryQuestions: () => call(connection, fetchFn, '/auth/recovery', AuthRecoveryStatusSchema),
+    setRecovery: async (currentPassword, recovery) => {
+      await call(connection, fetchFn, '/auth/recovery', AuthOkSchema, {
+        currentPassword,
+        recovery,
       });
     },
     backup: () => call(connection, fetchFn, '/settings/backup', BackupResultSchema, {}),

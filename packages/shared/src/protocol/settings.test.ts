@@ -35,8 +35,24 @@ describe('settings schemas (M43)', () => {
     expect(SettingsPatchSchema.parse({})).toEqual({});
   });
 
+  it('takes every provider, Ollama model tags and only web addresses (M69)', () => {
+    const ai = { provider: 'ollama', model: 'qwen2.5-coder:7b' };
+    expect(SettingsPatchSchema.parse({ ai }).ai).toEqual({ ...ai, baseUrl: '' });
+    for (const baseUrl of ['http://127.0.0.1:11434', 'https://openrouter.ai/api/v1']) {
+      expect(SettingsPatchSchema.safeParse({ ai: { ...ai, baseUrl } }).success).toBe(true);
+    }
+    for (const baseUrl of ['localhost:11434', 'file:///c:/x', 'http://a b']) {
+      expect(SettingsPatchSchema.safeParse({ ai: { ...ai, baseUrl } }).success).toBe(false);
+    }
+  });
+
   it('accepts a plausible API key but not one with spaces', () => {
-    expect(AiKeySetRequestSchema.safeParse({ apiKey: ' AIzaSyD-abc_123456 ' }).success).toBe(true);
-    expect(AiKeySetRequestSchema.safeParse({ apiKey: 'AIza SyD abc 123' }).success).toBe(false);
+    expect(
+      AiKeySetRequestSchema.safeParse({ provider: 'gemini', apiKey: ' AIzaSyD-abc_123456 ' })
+        .success,
+    ).toBe(true);
+    expect(
+      AiKeySetRequestSchema.safeParse({ provider: 'openai', apiKey: 'sk-a bc 123456' }).success,
+    ).toBe(false);
   });
 });

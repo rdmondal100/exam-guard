@@ -61,7 +61,7 @@ ExamGuard AI is a Windows desktop examination platform for university computer l
 | Local code run | Students choose the language per code question (within what the teacher allows). Stage 1: C/C++ via a **bundled MinGW-w64 gcc/g++** trimmed to C/C++ (+ MSYS2 `pacman` for libraries); JavaScript via **Electron's built-in Node runtime** (`ELECTRON_RUN_AS_NODE`) + bundled `npm`; **Python** (bundled Python 3 with tkinter + `pip`). Stage 2: Java (bundled trimmed JDK). The runner is config-driven so adding a language is a config entry |
 | Exam terminal | A real shell (ConPTY via node-pty, shown with xterm.js) in the student exam window, in the student's exam workspace, so students install the packages they need. The teacher turns it on/off |
 | Screens | Small JPEG thumbnails over WebSocket for the grid; **WebRTC peer-to-peer** (signaled through the exam server) for the single live view |
-| AI grading | Behind a **provider interface**; **Google Gemini** adapter first, others (e.g. OpenAI) later. Called from the teacher PC after the exam; teacher enters their API key; model name configurable |
+| AI grading | Behind a **provider interface**; adapters for **Google Gemini**, **OpenAI** (or any service with the same API, by base URL) and a local **Ollama** model (M69). Called from the teacher PC after the exam; teacher picks the provider and model and enters a key where one is needed |
 | Repo | Monorepo (pnpm workspaces + Turborepo): `apps/desktop`, `apps/server`, `packages/shared`, `tools/student-sim`. No Rust |
 
 ---
@@ -71,6 +71,7 @@ ExamGuard AI is a Windows desktop examination platform for university computer l
 ### Teacher
 - Uses ExamGuard in Teacher mode on their own PC.
 - Protected by a local teacher password (so a student can't use the teacher PC's app).
+- A forgotten password is reset by answering three recovery questions chosen at setup (changeable in Settings) (M68).
 - Stage 1: one teacher profile per installation.
 
 ### Students
@@ -221,7 +222,7 @@ Per student: send message/warning, lock/unlock screen, extend time, end exam (sa
 - **CSV export:** student ID, name, marks per question, total, number of events by severity, total time outside ExamGuard.
 
 ### 8.11 Settings
-- Teacher password, AI provider + API key (stored encrypted on the teacher PC), model name.
+- Teacher password and recovery questions, AI provider + API key (stored encrypted on the teacher PC), model name.
 - Default exam duration, default monitoring settings (screenshot on switch, high-severity app and site list), run limits (time and output).
 - Data folder location and backup (copy database + files).
 
@@ -300,7 +301,7 @@ Each phase ends with something that **works and can be demonstrated**. Phases ar
 - PDF reports; releasing results/feedback to students
 - Question bank and reusing questions across exams
 - MCQ questions
-- More AI providers (e.g. OpenAI)
+- More AI providers beyond Gemini, OpenAI-compatible and Ollama
 - Multiple teachers / admin role, bulk management
 - Analytics across exams
 

@@ -7,7 +7,7 @@ import { FormField } from '../../common/FormField';
 import { SettingsCard } from './SettingsCard';
 import { useAction } from './useAction';
 
-/** Change the teacher password (M43). There is no recovery in Stage 1, so it asks twice. */
+/** Change the teacher password (M43). */
 export function PasswordSection({ api }: { api: SettingsApi }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -19,7 +19,7 @@ export function PasswordSection({ api }: { api: SettingsApi }) {
   return (
     <SettingsCard
       title="Password"
-      description="There is no way to recover a forgotten password, so keep it somewhere safe."
+      description="If you forget it, only your recovery questions can reset it."
       error={error ?? (mismatch ? 'The new passwords do not match.' : null)}
     >
       <form

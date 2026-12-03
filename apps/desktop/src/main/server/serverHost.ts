@@ -7,6 +7,7 @@ import {
   ServerReplyMessageSchema,
   TEACHER_API_HOST,
   TEACHER_API_PORT,
+  type AiKeyProvider,
   type ServerConnection,
   type ServerStatus,
 } from '@examguard/shared';
@@ -39,7 +40,7 @@ export class ServerHost {
     private readonly dataDir: () => string,
     private readonly onStatus: (status: ServerStatus) => void,
     /** The AI key for a grading run (Settings, M43); read only when the server asks. */
-    private readonly gradingKey: () => string | null = () => null,
+    private readonly gradingKey: (provider: AiKeyProvider) => string | null = () => null,
   ) {}
 
   getStatus(): ServerStatus {
@@ -177,7 +178,7 @@ export class ServerHost {
       this.child?.postMessage({
         type: 'grading-key',
         requestId: parsed.data.requestId,
-        apiKey: this.gradingKey(),
+        apiKey: this.gradingKey(parsed.data.provider),
       });
     } else {
       this.write('err', Buffer.from(`start error: ${parsed.data.message}\n`));

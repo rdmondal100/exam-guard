@@ -428,3 +428,7 @@ ode_moduleselectron` to `node_modules.pnpmelectron@x...`; Windows reports the re
 - 2026-11-19 — "Inside the exam" is by pid plus the toolchains folder only; a student-writable folder never counts by path.
 - 2026-11-20 — Live test: dropping saves while paused lost a written answer (the app's freeze save reaches the server just after the pause starts and was acked as dropped). Saves are taken again while paused; only Submit is refused. Regression test in `pause.socket.test.ts`.
 - 2026-11-27 — M67: the teacher's fullscreen switch overrides requirements §8.2 by the user's word (requirements.md updated). Off still blocks close; the window is maximized, not left at its lobby size.
+
+**M68** (2026-12-04): the three answers are hashed together, so a failed try never says which was wrong; `recovery` is optional in `POST /auth/setup` so the sim and tests need no questions.
+
+**M69** (2026-12-04): Ollama uses its native `/api/chat` (so the context size can be set); an OpenAI-compatible service that answers 400 to the structured request is asked again with a plain one.

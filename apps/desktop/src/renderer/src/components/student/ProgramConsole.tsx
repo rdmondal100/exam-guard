@@ -35,7 +35,7 @@ export default function ProgramConsole({ runKey, active, hidden }: Props) {
       cursorBlink: true,
       scrollback: 2000,
       convertEol: false,
-      theme: { background: '#111827' },
+      theme: { background: '#09090b' },
     });
     const fit = new FitAddon();
     t.loadAddon(fit);
@@ -74,7 +74,7 @@ export default function ProgramConsole({ runKey, active, hidden }: Props) {
   return (
     <div
       ref={box}
-      className={`min-h-0 flex-1 overflow-hidden rounded-md bg-[#111827] p-1 ${hidden ? 'hidden' : ''}`}
+      className={`min-h-0 flex-1 overflow-hidden rounded-md bg-[#09090b] p-1 ${hidden ? 'hidden' : ''}`}
     />
   );
 }

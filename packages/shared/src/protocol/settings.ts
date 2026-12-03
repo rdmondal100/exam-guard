@@ -33,24 +33,51 @@ export const DEFAULT_RUN_LIMITS: RunLimits = {
 };
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+
+/**
+ * The graders the teacher can choose (M69). `openai` is OpenAI or any service with the same chat
+ * API (set its base URL); `ollama` is a model served by Ollama, usually on the teacher PC.
+ */
+export const AiProviderSchema = z.enum(['gemini', 'openai', 'ollama']);
+export type AiProvider = z.infer<typeof AiProviderSchema>;
+
+export const DEFAULT_AI_MODELS: Record<AiProvider, string> = {
+  gemini: DEFAULT_GEMINI_MODEL,
+  openai: 'gpt-4o-mini',
+  ollama: 'llama3.1',
+};
+
+/** Used when the base URL is left empty. Gemini goes through its SDK and has none. */
+export const DEFAULT_AI_BASE_URLS: Record<Exclude<AiProvider, 'gemini'>, string> = {
+  openai: 'https://api.openai.com/v1',
+  ollama: 'http://127.0.0.1:11434',
+};
 export const DEFAULT_GRADING_CONCURRENCY = 4;
 export const DEFAULT_EXAM_DURATION_MIN = 90;
 export const MAX_RETENTION_DAYS = 3650;
 
-/** Model names as Gemini spells them (`gemini-2.5-flash`, `models/gemini-2.5-pro`). */
+/** Model names as the providers spell them (`models/gemini-2.5-pro`, `llama3.1:8b`). */
 const ModelSchema = z
   .string()
   .trim()
   .min(1)
   .max(100)
-  .regex(/^[A-Za-z0-9._/-]+$/, 'Letters, digits, dots, dashes and slashes only');
+  .regex(/^[A-Za-z0-9._:/-]+$/, 'Letters, digits, dots, colons, dashes and slashes only');
+
+/** Empty for the provider's usual address. */
+const BaseUrlSchema = z
+  .string()
+  .trim()
+  .max(300)
+  .regex(/^(https?:\/\/[^\s?#]+)?$/, 'An address starting with http:// or https://')
+  .default('');
 
 /**
  * The teacher's settings (`settings` table, one row per section; docs/data-model.md). The AI key
  * is not here: main keeps it encrypted with `safeStorage` (`secrets.bin`).
  */
 export const TeacherSettingsSchema = z.object({
-  ai: z.object({ provider: z.literal('gemini'), model: ModelSchema }),
+  ai: z.object({ provider: AiProviderSchema, model: ModelSchema, baseUrl: BaseUrlSchema }),
   grading: z.object({ concurrency: z.number().int().min(1).max(16) }),
   defaults: z.object({
     durationMin: z.number().int().min(MIN_EXAM_DURATION_MIN).max(MAX_EXAM_DURATION_MIN),
@@ -71,7 +98,7 @@ export const TeacherSettingsSchema = z.object({
 export type TeacherSettings = z.infer<typeof TeacherSettingsSchema>;
 
 export const DEFAULT_SETTINGS: TeacherSettings = {
-  ai: { provider: 'gemini', model: DEFAULT_GEMINI_MODEL },
+  ai: { provider: 'gemini', model: DEFAULT_GEMINI_MODEL, baseUrl: '' },
   grading: { concurrency: DEFAULT_GRADING_CONCURRENCY },
   defaults: { durationMin: DEFAULT_EXAM_DURATION_MIN, monitoring: DEFAULT_MONITORING },
   runLimits: DEFAULT_RUN_LIMITS,

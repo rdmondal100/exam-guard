@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AiKeyProviderSchema } from '../app/ai-key.js';
 
 /** Teacher UI listener: loopback only (docs/architecture.md §2). */
 export const TEACHER_API_HOST = '127.0.0.1';
@@ -25,7 +26,11 @@ export const ServerReplyMessageSchema = z.discriminatedUnion('type', [
   /** The student listener opened or closed; main blocks sleep while it is open. */
   z.object({ type: z.literal('hosting'), active: z.boolean() }),
   /** Grading is about to start (M38): main answers with `grading-key`. */
-  z.object({ type: z.literal('grading-key-request'), requestId: z.number().int() }),
+  z.object({
+    type: z.literal('grading-key-request'),
+    requestId: z.number().int(),
+    provider: AiKeyProviderSchema,
+  }),
   /**
    * The answer to `release-data` (M44). `ok`: the server closed its listeners and the database
    * and waits to be stopped. Otherwise `message` says what is still using the data.
@@ -40,7 +45,7 @@ export const ServerReplyMessageSchema = z.discriminatedUnion('type', [
 export type ServerReplyMessage = z.infer<typeof ServerReplyMessageSchema>;
 
 /**
- * Main → server after the config (M38): the teacher's Gemini key for one grading run, decrypted in
+ * Main → server after the config (M38): the teacher's AI key for one grading run, decrypted in
  * main and never written to the database or a log. `null` when no key is set.
  */
 export const GradingKeyMessageSchema = z.object({

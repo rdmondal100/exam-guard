@@ -49,7 +49,8 @@ The Stage 1 installer is **not code-signed**. On first run Windows SmartScreen s
 | Exam server (HTTPS + WebSocket, self-signed certificate pinned by the app) | TCP 47820 (teacher can change it in Settings) | students → teacher | teacher firewall rule |
 | Discovery (mDNS) | UDP 5353 | multicast on the subnet | teacher firewall rule |
 | Teacher UI ↔ local server | TCP 47821 | loopback only | none needed |
-| AI grading (Gemini) | HTTPS 443 | teacher → internet, after the exam | outbound |
+| AI grading (Gemini, OpenAI or compatible) | HTTPS 443 | teacher → internet, after the exam | outbound |
+| AI grading (local Ollama) | HTTP 11434 | on the teacher PC (or to the Ollama PC set in Settings) | no internet |
 
 - The teacher PC's network profile must be **Private** (or Domain) during an exam. On a Public profile Windows blocks mDNS and the inbound rules do not apply. On Wi-Fi: Settings → Network → the network → *Private network*.
 - If discovery fails, students choose *Enter address* and type the teacher's IP address shown on the hosting screen. They check the 4-character certificate code against the one on the teacher's screen.

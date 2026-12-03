@@ -17,8 +17,8 @@ export type GradingJobState = z.infer<typeof GradingJobStateSchema>;
 export const ConfidenceSchema = z.enum(['high', 'medium', 'low']);
 export type Confidence = z.infer<typeof ConfidenceSchema>;
 
-/** Which grader the server uses: Gemini, or the dev-only fake (`EG_FAKE_GRADER=1`). */
-export const GradingProviderIdSchema = z.enum(['gemini', 'fake']);
+/** Which grader the server uses: a Settings provider, or the dev-only fake (`EG_FAKE_GRADER=1`). */
+export const GradingProviderIdSchema = z.enum(['gemini', 'openai', 'ollama', 'fake']);
 export type GradingProviderId = z.infer<typeof GradingProviderIdSchema>;
 
 /** One question's job in a grading run. */

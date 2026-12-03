@@ -18,7 +18,7 @@ export default function TerminalTranscript({ text }: { text: string }) {
       disableStdin: true,
       cursorBlink: false,
       scrollback: 50_000,
-      theme: { background: '#111827' },
+      theme: { background: '#09090b' },
     });
     const f = new FitAddon();
     t.loadAddon(f);
@@ -35,5 +35,5 @@ export default function TerminalTranscript({ text }: { text: string }) {
     };
   }, [text]);
 
-  return <div ref={box} className="h-full min-h-0 overflow-hidden rounded-md bg-[#111827] p-1" />;
+  return <div ref={box} className="h-full min-h-0 overflow-hidden rounded-md bg-[#09090b] p-1" />;
 }

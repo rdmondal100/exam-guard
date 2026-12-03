@@ -24,6 +24,8 @@ The AI API key is **not** here. It's stored by Electron main with `safeStorage` 
 |---|---|---|
 | id | INTEGER PK | always 1 in Stage 1 |
 | password_hash | TEXT | scrypt `N=2^15,r=8,p=1`, salt, encoded |
+| recovery_questions | TEXT, nullable | M68 (0021): JSON array of the 3 chosen question ids |
+| recovery_hash | TEXT, nullable | one scrypt hash over all 3 normalised answers |
 | created_at, updated_at | INTEGER | |
 
 ### class_lists

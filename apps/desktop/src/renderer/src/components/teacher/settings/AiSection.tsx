@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
-import { KeyRoundIcon, TriangleAlertIcon } from 'lucide-react';
-import type { AiKeyStatus, TeacherSettings } from '@examguard/shared';
+import { useState } from 'react';
+import {
+  DEFAULT_AI_BASE_URLS,
+  DEFAULT_AI_MODELS,
+  type AiProvider,
+  type TeacherSettings,
+} from '@examguard/shared';
 import type { SettingsApi } from '@/api/settingsApi';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { useConfirm } from '@/hooks/useConfirm';
 import { FormField } from '../../common/FormField';
 import { OptionSelect } from '../../common/OptionSelect';
+import { AiKeyForm } from './AiKeyForm';
 import { SettingsCard } from './SettingsCard';
 import { useAction } from './useAction';
 
@@ -18,29 +21,35 @@ interface Props {
   onSaved: (settings: TeacherSettings) => void;
 }
 
-function keyLabel(s: AiKeyStatus | null): string {
-  if (!s) return '…';
-  if (s.source === 'stored') return 'A key is saved (encrypted on this PC).';
-  if (s.source === 'env') return 'No key saved; using EG_GEMINI_API_KEY from the shell (dev).';
-  return 'No key is saved. AI grading needs one.';
-}
+const PROVIDERS: { value: AiProvider; label: string }[] = [
+  { value: 'gemini', label: 'Google Gemini' },
+  { value: 'openai', label: 'OpenAI or compatible' },
+  { value: 'ollama', label: 'Ollama (local model)' },
+];
 
-/**
- * AI grading (M43): provider, model and how many answers are graded at once, plus the API key.
- * The key goes straight to main, which encrypts it; it is never shown again or sent back.
- */
+const HINTS: Record<AiProvider, string> = {
+  gemini: 'Needs an internet connection and a Gemini API key.',
+  openai:
+    'Leave the base URL empty for OpenAI. For another service with the same API (OpenRouter, Groq, LM Studio…), enter its address; its key goes in the same field.',
+  ollama:
+    'Start Ollama and pull the model first (ollama pull <model>). No key needed. Answers are graded one at a time and can take a minute or more each.',
+};
+
+/** AI grading (M43, M69): provider, model, address, how many answers at once, and the API key. */
 export function AiSection({ api, settings, onSaved }: Props) {
+  const [provider, setProvider] = useState(settings.ai.provider);
   const [model, setModel] = useState(settings.ai.model);
+  const [baseUrl, setBaseUrl] = useState(settings.ai.baseUrl);
   const [concurrency, setConcurrency] = useState(String(settings.grading.concurrency));
-  const [key, setKey] = useState('');
-  const [status, setStatus] = useState<AiKeyStatus | null>(null);
   const save = useAction();
-  const keyAction = useAction();
-  const confirm = useConfirm();
 
-  useEffect(() => {
-    window.examguard.aiKeyStatus().then(setStatus, () => setStatus(null));
-  }, []);
+  /** Another provider starts from its saved values, else its defaults. */
+  const choose = (next: AiProvider) => {
+    const saved = settings.ai.provider === next ? settings.ai : undefined;
+    setProvider(next);
+    setModel(saved?.model ?? DEFAULT_AI_MODELS[next]);
+    setBaseUrl(saved?.baseUrl ?? '');
+  };
 
   const n = Number(concurrency);
   const valid = model.trim() !== '' && Number.isInteger(n) && n >= 1 && n <= 16;
@@ -49,46 +58,25 @@ export function AiSection({ api, settings, onSaved }: Props) {
     void save.run(async () => {
       onSaved(
         await api.update({
-          ai: { provider: 'gemini', model: model.trim() },
+          ai: { provider, model: model.trim(), baseUrl: baseUrl.trim() },
           grading: { concurrency: n },
         }),
       );
       return 'AI settings saved.';
     });
 
-  const saveKey = () =>
-    void keyAction.run(async () => {
-      setStatus(await window.examguard.setAiKey(key.trim()));
-      setKey('');
-      return 'Key saved.';
-    });
-
-  const removeKey = async () => {
-    const ok = await confirm({
-      title: 'Remove the saved AI key from this PC?',
-      confirmLabel: 'Remove key',
-      destructive: true,
-    });
-    if (!ok) return;
-    void keyAction.run(async () => {
-      setStatus(await window.examguard.clearAiKey());
-      return 'Key removed.';
-    });
-  };
-
   return (
     <SettingsCard
       title="AI grading"
       description="Only an anonymous id and the answers are sent to the provider, never names or student IDs."
-      error={save.error ?? keyAction.error}
+      error={save.error}
     >
       <div className="grid gap-4 md:grid-cols-3">
         <FormField label="Provider">
           <OptionSelect
-            value="gemini"
-            onChange={() => undefined}
-            disabled
-            options={[{ value: 'gemini', label: 'Google Gemini' }]}
+            value={provider}
+            onChange={(v) => choose(v as AiProvider)}
+            options={PROVIDERS}
           />
         </FormField>
         <FormField label="Model">
@@ -104,58 +92,28 @@ export function AiSection({ api, settings, onSaved }: Props) {
           />
         </FormField>
       </div>
+      {provider !== 'gemini' && (
+        <FormField label="Base URL (optional)">
+          <Input
+            value={baseUrl}
+            maxLength={300}
+            spellCheck={false}
+            placeholder={DEFAULT_AI_BASE_URLS[provider]}
+            onChange={(e) => setBaseUrl(e.target.value)}
+          />
+        </FormField>
+      )}
+      <p className="text-xs text-muted-foreground">{HINTS[provider]}</p>
       <Button className="self-start" disabled={save.busy || !valid} onClick={saveSettings}>
         Save AI settings
       </Button>
 
-      <Separator />
-      <div className="flex flex-col gap-3">
-        <p className="flex items-center gap-2 text-sm">
-          <KeyRoundIcon className="size-4 text-muted-foreground" aria-hidden />
-          {keyLabel(status)}
-        </p>
-        {status && !status.encryptionAvailable && (
-          <Alert variant="warning" role="status">
-            <TriangleAlertIcon />
-            <AlertDescription>
-              Windows cannot encrypt data for this user, so a key cannot be saved here.
-            </AlertDescription>
-          </Alert>
-        )}
-        <form
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            saveKey();
-          }}
-        >
-          <FormField
-            label={status?.source === 'stored' ? 'Replace the key' : 'API key'}
-            className="min-w-64 flex-1"
-          >
-            <Input
-              type="password"
-              autoComplete="off"
-              spellCheck={false}
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-            />
-          </FormField>
-          <Button type="submit" disabled={keyAction.busy || key.trim().length < 10}>
-            Save key
-          </Button>
-          {status?.source === 'stored' && (
-            <Button
-              type="button"
-              variant="outline-destructive"
-              disabled={keyAction.busy}
-              onClick={() => void removeKey()}
-            >
-              Remove key
-            </Button>
-          )}
-        </form>
-      </div>
+      {provider !== 'ollama' && (
+        <>
+          <Separator />
+          <AiKeyForm key={provider} provider={provider} />
+        </>
+      )}
     </SettingsCard>
   );
 }

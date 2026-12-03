@@ -1,5 +1,6 @@
 import {
   GradingKeyMessageSchema,
+  type AiKeyProvider,
   ReleaseDataMessageSchema,
   ServerConfigMessageSchema,
   type ServerReplyMessage,
@@ -30,7 +31,7 @@ process.on('unhandledRejection', (reason) => {
 const KEY_TIMEOUT_MS = 5000;
 
 /**
- * Asks main for the teacher's Gemini key (architecture §7): it is decrypted there and lives here
+ * Asks main for the teacher's AI key (architecture §7): it is decrypted there and lives here
  * only in memory, for one grading run. Never stored or logged.
  */
 function keyRequester(port: ParentPort) {
@@ -43,7 +44,7 @@ function keyRequester(port: ParentPort) {
       waiting.get(parsed.data.requestId)?.(parsed.data.apiKey);
       waiting.delete(parsed.data.requestId);
     },
-    request(): Promise<string | null> {
+    request(provider: AiKeyProvider): Promise<string | null> {
       const requestId = nextId++;
       return new Promise((resolve) => {
         const timer = setTimeout(() => {
@@ -54,7 +55,7 @@ function keyRequester(port: ParentPort) {
           clearTimeout(timer);
           resolve(key);
         });
-        port.postMessage({ type: 'grading-key-request', requestId });
+        port.postMessage({ type: 'grading-key-request', requestId, provider });
       });
     },
   };
@@ -75,8 +76,10 @@ async function start(
       onActive: (active) => port.postMessage({ type: 'hosting', active }),
     },
     grading: {
-      // Gemini with the Settings model and the key main keeps encrypted (M43).
-      ...(config.fakeGrader ? { source: syntheticSource() } : { getKey: () => keys.request() }),
+      // The Settings provider, with the key main keeps encrypted (M43, M69).
+      ...(config.fakeGrader
+        ? { source: syntheticSource() }
+        : { getKey: (provider) => keys.request(provider) }),
     },
   });
   // Screenshot retention (M44) before anything is served; a failure must not stop the server.

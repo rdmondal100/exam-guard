@@ -8,6 +8,7 @@ import { CenteredScreen } from '@/components/common/CenteredScreen';
 import { FormField } from '@/components/common/FormField';
 import { Spinner } from '@/components/common/Spinner';
 import { TeacherApiError, type AuthApi } from '@/api/teacherApi';
+import { RecoverScreen } from './RecoverScreen';
 
 interface Props {
   api: AuthApi;
@@ -19,6 +20,7 @@ export function LoginScreen({ api, onDone }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [waitSec, setWaitSec] = useState(0);
+  const [forgot, setForgot] = useState(false);
 
   useEffect(() => {
     if (waitSec <= 0) return;
@@ -44,6 +46,8 @@ export function LoginScreen({ api, onDone }: Props) {
       setBusy(false);
     }
   };
+
+  if (forgot) return <RecoverScreen api={api} onDone={onDone} onBack={() => setForgot(false)} />;
 
   return (
     <CenteredScreen>
@@ -77,6 +81,9 @@ export function LoginScreen({ api, onDone }: Props) {
             <Button type="submit" disabled={busy || waitSec > 0 || password === ''}>
               {busy && <Spinner />}
               Log in
+            </Button>
+            <Button type="button" variant="link" onClick={() => setForgot(true)}>
+              Forgot password?
             </Button>
           </form>
         </CardContent>

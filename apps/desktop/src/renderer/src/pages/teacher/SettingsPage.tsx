@@ -6,6 +6,7 @@ import { AppearanceSection } from '../../components/teacher/settings/AppearanceS
 import { DataFolderSection } from '../../components/teacher/settings/DataFolderSection';
 import { DefaultsSection } from '../../components/teacher/settings/DefaultsSection';
 import { PasswordSection } from '../../components/teacher/settings/PasswordSection';
+import { RecoverySection } from '../../components/teacher/settings/RecoverySection';
 import { RetentionSection } from '../../components/teacher/settings/RetentionSection';
 import { RunLimitsSection } from '../../components/teacher/settings/RunLimitsSection';
 import { ServerSection } from '../../components/teacher/settings/ServerSection';
@@ -23,6 +24,7 @@ export function SettingsPage() {
       {error && <ErrorAlert>{error}</ErrorAlert>}
       <AppearanceSection />
       {api && <PasswordSection api={api} />}
+      {api && <RecoverySection api={api} />}
       {api && settings && (
         <>
           <AiSection api={api} settings={settings} onSaved={set} />

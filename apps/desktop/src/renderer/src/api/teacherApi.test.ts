@@ -27,6 +27,19 @@ describe('createAuthApi', () => {
     expect(init?.body).toBe(JSON.stringify({ password: 'secret' }));
   });
 
+  it('sends the answers and the new password to recover (M68)', async () => {
+    const fetchFn = reply(200, { ok: true });
+    const recovery = [
+      { questionId: 'first_school' as const, answer: 'a school' },
+      { questionId: 'first_pet' as const, answer: 'a pet' },
+      { questionId: 'birth_city' as const, answer: 'a city' },
+    ];
+    await createAuthApi(CONNECTION, fetchFn).recover(recovery, 'new password');
+    const [url, init] = vi.mocked(fetchFn).mock.calls[0] ?? [];
+    expect(url).toBe('http://127.0.0.1:47821/api/v1/auth/recover');
+    expect(init?.body).toBe(JSON.stringify({ recovery, newPassword: 'new password' }));
+  });
+
   it('turns an error envelope into a TeacherApiError with retryAfterSec', async () => {
     const fetchFn = reply(429, {
       error: { code: 'rate_limited', message: 'slow down', details: { retryAfterSec: 30 } },

@@ -25,7 +25,7 @@ export function startTeacher({ userData }: StartContext): AppStart {
         win.webContents.send(IPC.serverStatus, status);
       }
     },
-    () => aiKeys.key(),
+    (provider) => aiKeys.key(provider),
   );
   ipcMain.handle(IPC.getServerConnection, () => server.getConnection());
   ipcMain.handle(IPC.getServerStatus, () => server.getStatus());

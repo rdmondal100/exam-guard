@@ -225,12 +225,14 @@ const api: ExamGuardApi = {
       .parse(
         await ipcRenderer.invoke(IPC.revealExport, RevealExportRequestSchema.parse({ fileName })),
       ),
-  aiKeyStatus: async () => AiKeyStatusSchema.parse(await ipcRenderer.invoke(IPC.aiKeyStatus)),
-  setAiKey: async (apiKey: string) =>
+  aiKeyStatus: async (provider) =>
+    AiKeyStatusSchema.parse(await ipcRenderer.invoke(IPC.aiKeyStatus, { provider })),
+  setAiKey: async (provider, apiKey) =>
     AiKeyStatusSchema.parse(
-      await ipcRenderer.invoke(IPC.aiKeySet, AiKeySetRequestSchema.parse({ apiKey })),
+      await ipcRenderer.invoke(IPC.aiKeySet, AiKeySetRequestSchema.parse({ provider, apiKey })),
     ),
-  clearAiKey: async () => AiKeyStatusSchema.parse(await ipcRenderer.invoke(IPC.aiKeyClear)),
+  clearAiKey: async (provider) =>
+    AiKeyStatusSchema.parse(await ipcRenderer.invoke(IPC.aiKeyClear, { provider })),
   dataFolderInfo: async () =>
     DataFolderInfoSchema.parse(await ipcRenderer.invoke(IPC.dataFolderInfo)),
   openDataFolder: async () => {

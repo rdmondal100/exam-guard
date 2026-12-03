@@ -8,17 +8,20 @@ import { Input } from '@/components/ui/input';
 import { CenteredScreen } from '@/components/common/CenteredScreen';
 import { FormField } from '@/components/common/FormField';
 import { Spinner } from '@/components/common/Spinner';
+import { RecoveryQuestionsFields } from '@/components/teacher/RecoveryQuestionsFields';
 import type { AuthApi } from '@/api/teacherApi';
+import { completeRecovery, emptyRecoveryDraft } from '@/lib/recoveryDraft';
 
 interface Props {
   api: AuthApi;
   onDone: () => void;
 }
 
-/** First run: choose the teacher password. There is no recovery in Stage 1. */
+/** First run: choose the teacher password and the questions that can reset it (M68). */
 export function SetupScreen({ api, onDone }: Props) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [draft, setDraft] = useState(() => emptyRecoveryDraft());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -32,10 +35,15 @@ export function SetupScreen({ api, onDone }: Props) {
       setError('The two passwords do not match.');
       return;
     }
+    const recovery = completeRecovery(draft);
+    if (!recovery) {
+      setError('Answer all three recovery questions (at least 2 characters each).');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await api.setup(password);
+      await api.setup(password, recovery);
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -49,8 +57,8 @@ export function SetupScreen({ api, onDone }: Props) {
         <CardHeader>
           <CardTitle className="text-xl">Set a teacher password</CardTitle>
           <CardDescription>
-            You will enter this every time you open ExamGuard. It cannot be recovered, so keep it
-            safe.
+            You will enter this every time you open ExamGuard. If you forget it, the three questions
+            below reset it, so pick answers your students can&apos;t guess.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -72,6 +80,7 @@ export function SetupScreen({ api, onDone }: Props) {
                 onChange={(e) => setConfirm(e.target.value)}
               />
             </FormField>
+            <RecoveryQuestionsFields value={draft} onChange={setDraft} />
             {error && (
               <Alert variant="destructive">
                 <CircleAlertIcon />

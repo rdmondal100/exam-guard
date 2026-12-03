@@ -30,26 +30,38 @@ const store = (storage = fakeStorage(), envKey: string | null = null) =>
 describe('AI key store (M43)', () => {
   it('saves the key encrypted and reads it back; the file never holds the text', () => {
     const s = store();
-    expect(s.status()).toEqual({ set: false, source: null, encryptionAvailable: true });
-    expect(s.save(KEY)).toBe(true);
+    expect(s.status('gemini')).toEqual({ set: false, source: null, encryptionAvailable: true });
+    expect(s.save('gemini', KEY)).toBe(true);
     expect(readFileSync(join(dir, 'secrets.bin'), 'utf8')).not.toContain(KEY);
-    expect(store().key()).toBe(KEY);
-    expect(store().status()).toMatchObject({ set: true, source: 'stored' });
-    s.clear();
-    expect(s.key()).toBeNull();
+    expect(store().key('gemini')).toBe(KEY);
+    expect(store().status('gemini')).toMatchObject({ set: true, source: 'stored' });
+    s.clear('gemini');
+    expect(s.key('gemini')).toBeNull();
   });
 
   it('falls back to the dev variable, and the saved key wins over it', () => {
-    expect(store(fakeStorage(), 'env-key-value').status()).toMatchObject({ source: 'env' });
+    expect(store(fakeStorage(), 'env-key-value').status('gemini')).toMatchObject({ source: 'env' });
     const s = store(fakeStorage(), 'env-key-value');
-    s.save(KEY);
-    expect(s.key()).toBe(KEY);
+    s.save('gemini', KEY);
+    expect(s.key('gemini')).toBe(KEY);
+  });
+
+  it('keeps one key per provider (M69)', () => {
+    const s = store();
+    s.save('gemini', KEY);
+    s.save('openai', 'sk-another-key-123');
+    expect(s.key('openai')).toBe('sk-another-key-123');
+    s.clear('openai');
+    expect(s.key('openai')).toBeNull();
+    expect(s.key('gemini')).toBe(KEY);
+    s.clear('gemini');
+    expect(readdirSync(dir)).toEqual([]);
   });
 
   it('writes nothing when encryption is not available', () => {
     const s = store(fakeStorage(false));
-    expect(s.save(KEY)).toBe(false);
+    expect(s.save('gemini', KEY)).toBe(false);
     expect(readdirSync(dir)).toEqual([]);
-    expect(s.status()).toEqual({ set: false, source: null, encryptionAvailable: false });
+    expect(s.status('gemini')).toEqual({ set: false, source: null, encryptionAvailable: false });
   });
 });

@@ -1,9 +1,12 @@
 import {
   ApiErrorSchema,
   AuthOkSchema,
+  AuthRecoveryStatusSchema,
   AuthStatusSchema,
   TEACHER_TOKEN_HEADER,
+  type AuthRecoveryStatus,
   type AuthStatus,
+  type RecoveryAnswers,
   type ServerConnection,
 } from '@examguard/shared';
 import { z } from 'zod';
@@ -64,7 +67,10 @@ export function apiError(status: number, json: unknown): TeacherApiError {
 
 export interface AuthApi {
   status(): Promise<AuthStatus>;
-  setup(password: string): Promise<void>;
+  setup(password: string, recovery?: RecoveryAnswers): Promise<void>;
+  recoveryQuestions(): Promise<AuthRecoveryStatus>;
+  /** Rejects `bad_answers`, `rate_limited` or `recovery_not_set`. */
+  recover(recovery: RecoveryAnswers, newPassword: string): Promise<void>;
   login(password: string): Promise<void>;
   logout(): Promise<void>;
 }
@@ -72,8 +78,12 @@ export interface AuthApi {
 export function createAuthApi(connection: ServerConnection, fetchFn: FetchFn = fetch): AuthApi {
   return {
     status: () => call(connection, fetchFn, '/auth/status', AuthStatusSchema),
-    setup: async (password) => {
-      await call(connection, fetchFn, '/auth/setup', AuthOkSchema, { password });
+    setup: async (password, recovery) => {
+      await call(connection, fetchFn, '/auth/setup', AuthOkSchema, { password, recovery });
+    },
+    recoveryQuestions: () => call(connection, fetchFn, '/auth/recovery', AuthRecoveryStatusSchema),
+    recover: async (recovery, newPassword) => {
+      await call(connection, fetchFn, '/auth/recover', AuthOkSchema, { recovery, newPassword });
     },
     login: async (password) => {
       await call(connection, fetchFn, '/auth/login', AuthOkSchema, { password });

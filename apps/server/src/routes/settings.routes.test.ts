@@ -67,7 +67,7 @@ describe('settings (M43)', () => {
     expect(bad.statusCode).toBe(400);
     expect(bad.json().error.details.problems[0]).toMatch(/^grading\.concurrency/);
     expect(
-      (await call('PATCH', '/settings', { ai: { provider: 'openai', model: 'x' } })).statusCode,
+      (await call('PATCH', '/settings', { ai: { provider: 'other', model: 'x' } })).statusCode,
     ).toBe(400);
     await call('POST', '/auth/logout');
     expect((await call('GET', '/settings')).statusCode).toBe(401);

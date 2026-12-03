@@ -125,3 +125,75 @@ describe('auth routes', () => {
     expect(res.statusCode).toBe(401);
   });
 });
+
+describe('password recovery (M68)', () => {
+  const recovery = [
+    { questionId: 'first_school', answer: 'Green Valley School' },
+    { questionId: 'first_pet', answer: 'Tommy' },
+    { questionId: 'birth_city', answer: 'Kolkata' },
+  ];
+  const NEW_PASSWORD = 'a brand new password';
+  const questions = async () =>
+    (await app.inject({ url: '/api/v1/auth/recovery', headers: HEADERS })).json();
+
+  async function setUpAndLogOut(): Promise<void> {
+    build();
+    await post('setup', { password: PASSWORD, recovery });
+    await post('logout', {});
+  }
+
+  it('resets the password and logs in, ignoring case, spacing and order', async () => {
+    await setUpAndLogOut();
+    expect(await questions()).toEqual({ questionIds: recovery.map((r) => r.questionId) });
+
+    const typed = [...recovery]
+      .reverse()
+      .map((r) => ({ ...r, answer: `  ${r.answer.toUpperCase().replace(/ /g, '   ')} ` }));
+    const res = await post('recover', { recovery: typed, newPassword: NEW_PASSWORD });
+    expect(res.statusCode).toBe(200);
+    expect((await status()).loggedIn).toBe(true);
+
+    await post('logout', {});
+    expect((await post('login', { password: PASSWORD })).statusCode).toBe(401);
+    expect((await post('login', { password: NEW_PASSWORD })).statusCode).toBe(200);
+  });
+
+  it('refuses a wrong answer and locks out after five', async () => {
+    await setUpAndLogOut();
+    const wrong = recovery.map((r, i) => (i === 1 ? { ...r, answer: 'Rex' } : r));
+    const attempt = { recovery: wrong, newPassword: NEW_PASSWORD };
+    const first = await post('recover', attempt);
+    expect(first.statusCode).toBe(401);
+    expect(first.json()).toMatchObject({ error: { code: 'bad_answers' } });
+    for (let i = 0; i < 4; i++) await post('recover', attempt);
+
+    const locked = await post('recover', { recovery, newPassword: NEW_PASSWORD });
+    expect(locked.statusCode).toBe(429);
+    expect((await post('login', { password: PASSWORD })).statusCode).toBe(429);
+  });
+
+  it('says when no questions are set, and lets a logged-in teacher set them', async () => {
+    build();
+    await post('setup', { password: PASSWORD });
+    expect(await questions()).toEqual({ questionIds: null });
+    const none = await post('recover', { recovery, newPassword: NEW_PASSWORD });
+    expect(none.json()).toMatchObject({ error: { code: 'recovery_not_set' } });
+
+    const bad = await post('recovery', { currentPassword: 'wrong', recovery });
+    expect(bad.statusCode).toBe(401);
+    expect((await post('recovery', { currentPassword: PASSWORD, recovery })).statusCode).toBe(200);
+    expect((await questions()).questionIds).toHaveLength(3);
+
+    await post('logout', {});
+    expect((await post('recovery', { currentPassword: PASSWORD, recovery })).statusCode).toBe(401);
+  });
+
+  it('rejects repeated questions and blank answers', async () => {
+    build();
+    const repeated = [recovery[0], recovery[0], recovery[1]];
+    expect((await post('setup', { password: PASSWORD, recovery: repeated })).statusCode).toBe(400);
+    const blank = recovery.map((r) => ({ ...r, answer: '  ' }));
+    expect((await post('setup', { password: PASSWORD, recovery: blank })).statusCode).toBe(400);
+    expect((await status()).setupRequired).toBe(true);
+  });
+});

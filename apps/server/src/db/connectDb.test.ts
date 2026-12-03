@@ -23,7 +23,7 @@ describe('initDatabase', () => {
     expect(existsSync(databasePath(dir))).toBe(true);
     expect(db.pragma('journal_mode', { simple: true })).toBe('wal');
     expect(db.pragma('foreign_keys', { simple: true })).toBe(1);
-    expect(db.pragma('user_version', { simple: true })).toBe(20);
+    expect(db.pragma('user_version', { simple: true })).toBe(21);
     const tables = db
       .prepare(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
@@ -58,7 +58,7 @@ describe('initDatabase', () => {
     new SettingsRepo(first).set('a', 1);
     first.close();
     const second = initDatabase(dir);
-    expect(second.pragma('user_version', { simple: true })).toBe(20);
+    expect(second.pragma('user_version', { simple: true })).toBe(21);
     expect(new SettingsRepo(second).get('a')).toBe(1);
     second.close();
   });
@@ -105,7 +105,7 @@ describe('0016: the monitor moved into the student app', () => {
     event.run('focus_lost', 'agent', 'agent:s1:1', 'screenshots/e1/s1/1.jpg');
     event.run('run_executed', 'app', 'app:x', null);
 
-    expect(migrate(db, all)).toBe(20);
+    expect(migrate(db, all)).toBe(21);
     expect(
       db.prepare('SELECT id, type, source, dedupe_key, screenshot_path FROM events').all(),
     ).toEqual([
@@ -177,7 +177,7 @@ describe('0017: practice exams', () => {
       `INSERT INTO exams (id, title, duration_sec, monitoring_json, created_at, updated_at)
          VALUES ('e1', 'Mid', 3600, '{}', 1, 1)`,
     ).run();
-    expect(migrate(db, all)).toBe(20);
+    expect(migrate(db, all)).toBe(21);
     expect(db.prepare('SELECT practice FROM exams').get()).toEqual({ practice: 0 });
     expect(() => db.prepare("UPDATE exams SET practice = 2 WHERE id = 'e1'").run()).toThrow(
       /CHECK/,
@@ -198,7 +198,7 @@ describe('0018: pause', () => {
       `INSERT INTO exams (id, title, duration_sec, monitoring_json, created_at, updated_at)
          VALUES ('e1', 'Mid', 3600, '{}', 1, 1)`,
     ).run();
-    expect(migrate(db, all)).toBe(20);
+    expect(migrate(db, all)).toBe(21);
     expect(db.prepare('SELECT paused_at, paused_ms FROM exams').get()).toEqual({
       paused_at: null,
       paused_ms: 0,
@@ -219,7 +219,7 @@ describe('0019: copy-paste switch', () => {
       `INSERT INTO exams (id, title, duration_sec, monitoring_json, created_at, updated_at)
          VALUES ('e1', 'Mid', 3600, '{}', 1, 1)`,
     ).run();
-    expect(migrate(db, all)).toBe(20);
+    expect(migrate(db, all)).toBe(21);
     expect(db.prepare('SELECT paste_allowed FROM exams').get()).toEqual({ paste_allowed: 0 });
     expect(() => db.prepare("UPDATE exams SET paste_allowed = 2 WHERE id = 'e1'").run()).toThrow(
       /CHECK/,
@@ -240,7 +240,7 @@ describe('0020: fullscreen switch', () => {
       `INSERT INTO exams (id, title, duration_sec, monitoring_json, created_at, updated_at)
          VALUES ('e1', 'Mid', 3600, '{}', 1, 1)`,
     ).run();
-    expect(migrate(db, all)).toBe(20);
+    expect(migrate(db, all)).toBe(21);
     expect(db.prepare('SELECT fullscreen FROM exams').get()).toEqual({ fullscreen: 1 });
     expect(() => db.prepare("UPDATE exams SET fullscreen = 2 WHERE id = 'e1'").run()).toThrow(
       /CHECK/,

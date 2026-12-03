@@ -481,7 +481,13 @@ Manual tests use the dev PC (teacher + student profiles, see CLAUDE.md "Dev safe
 ### M67 Teacher fullscreen switch (user's request, 2026-11-27)
 - **Built:** per-exam `fullscreen` (migration 0020, default on), set in the exam settings or live from the hosting panel (`{type:'fullscreen', required}` action) for every student; off, the student exam window leaves fullscreen and is maximized as a normal window that can be minimized and resized, still not closable (`ExamLock`). Manual: host, join, switch off (window can be minimized, Alt+F4 still blocked), switch on (restored to fullscreen).
 
+### M68 Password recovery and Zinc theme (user's request, 2026-12-04)
+- **Built:** three recovery questions at first setup and in Settings (migration 0021), **Forgot password?** on the login screen; colours moved to shadcn's Zinc base with the Blue theme. Manual: set up a fresh profile, log out, reset by the questions with different capitals; set the questions on an existing profile in Settings; look through both apps in light and dark.
+
+### M69 More AI providers (user's request, 2026-12-04)
+- **Built:** Settings → AI grading chooses Google Gemini, OpenAI or a compatible service (base URL), or a local Ollama model; one saved key per provider (`EG_OPENAI_API_KEY` is the OpenAI dev fallback). Adapters in `services/grading/providers/` (`openai.ts`, `ollama.ts`) use plain `fetch`. Manual: grade a finished exam with each provider you have.
+
 ---
 
 ## Stage 2 (not broken down)
-Java support (trimmed JDK, jars in `workspace/lib`) · code typing replay · similarity/plagiarism check · optional strict mode · per-student terminal toggle · package cache on the teacher PC for labs without internet · VM/remote-desktop/USB detection · app integrity/tamper checks · PDF reports and releasing results to students · question bank · MCQ questions · more AI providers (OpenAI) · multiple teachers/admin role · analytics across exams · plus any [D] milestones deferred at the checkpoint. (Python and the interactive terminal moved into Phase 3 on 2026-10-21; Java stays here.)
+Java support (trimmed JDK, jars in `workspace/lib`) · code typing replay · similarity/plagiarism check · optional strict mode · per-student terminal toggle · package cache on the teacher PC for labs without internet · VM/remote-desktop/USB detection · app integrity/tamper checks · PDF reports and releasing results to students · question bank · MCQ questions · multiple teachers/admin role · analytics across exams · plus any [D] milestones deferred at the checkpoint. (Python and the interactive terminal moved into Phase 3 on 2026-10-21; Java stays here.)

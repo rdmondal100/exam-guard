@@ -59,7 +59,7 @@ export default function TerminalDock() {
       fontSize: 13,
       cursorBlink: true,
       scrollback: 5000,
-      theme: { background: '#111827' },
+      theme: { background: '#09090b' },
     });
     const f = new FitAddon();
     t.loadAddon(f);
@@ -129,7 +129,7 @@ export default function TerminalDock() {
           )}
         </div>
       </div>
-      <div ref={box} className="min-h-0 flex-1 overflow-hidden rounded-md bg-[#111827] p-1" />
+      <div ref={box} className="min-h-0 flex-1 overflow-hidden rounded-md bg-[#09090b] p-1" />
     </div>
   );
 }

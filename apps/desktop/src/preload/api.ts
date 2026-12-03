@@ -1,4 +1,5 @@
 import type {
+  AiKeyProvider,
   AiKeyStatus,
   DataFolderInfo,
   DataFolderMoveResult,
@@ -123,10 +124,10 @@ export interface ExamGuardApi {
   /** Teacher mode (M42): shows `exports/<fileName>` in Explorer; false when the file is gone. */
   revealExport(fileName: string): Promise<boolean>;
   /** Teacher mode (M43): whether an AI key is saved; never the key itself. */
-  aiKeyStatus(): Promise<AiKeyStatus>;
+  aiKeyStatus(provider: AiKeyProvider): Promise<AiKeyStatus>;
   /** Saves the key encrypted in main. Rejects when Windows cannot encrypt it. */
-  setAiKey(apiKey: string): Promise<AiKeyStatus>;
-  clearAiKey(): Promise<AiKeyStatus>;
+  setAiKey(provider: AiKeyProvider, apiKey: string): Promise<AiKeyStatus>;
+  clearAiKey(provider: AiKeyProvider): Promise<AiKeyStatus>;
   /** Teacher mode (M44): where the data folder is. */
   dataFolderInfo(): Promise<DataFolderInfo>;
   /** Opens the data folder in Explorer. */

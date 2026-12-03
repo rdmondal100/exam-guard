@@ -1,13 +1,19 @@
+import type { AiKeyProvider } from '@examguard/shared';
 import { safeStorage } from 'electron';
 import { createSecretBox } from '../resume/secretBox.js';
 import { AiKeyStore } from './aiKeyStore.js';
 
+const ENV_NAMES: Record<AiKeyProvider, string> = {
+  gemini: 'EG_GEMINI_API_KEY',
+  openai: 'EG_OPENAI_API_KEY',
+};
+
 /**
- * Dev fallback for the AI key: `EG_GEMINI_API_KEY` in the shell that started the app, never a
- * file in the repo. The key saved in Settings (M43, `secrets.bin`) wins over it.
+ * Dev fallback for an AI key: a variable of the shell that started the app, never a file in the
+ * repo. The key saved in Settings (M43, `secrets.bin`) wins over it.
  */
-export function envGradingKey(): string | null {
-  const key = process.env.EG_GEMINI_API_KEY?.trim();
+export function envGradingKey(provider: AiKeyProvider): string | null {
+  const key = process.env[ENV_NAMES[provider]]?.trim();
   return key ? key : null;
 }
 
@@ -21,7 +27,7 @@ export function createAiKeyStore(dataDir: () => string): AiKeyStore {
   });
 }
 
-/** Dev switch: grade with the server's built-in fake instead of Gemini (`EG_FAKE_GRADER=1`). */
+/** Dev switch: grade with the server's built-in fake instead of an AI (`EG_FAKE_GRADER=1`). */
 export function fakeGraderEnabled(): boolean {
   return process.env.EG_FAKE_GRADER === '1';
 }
