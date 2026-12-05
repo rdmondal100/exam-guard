@@ -25,3 +25,11 @@ pnpm test               # all tests
 | `docs/` | Requirements, architecture, protocol, data model, decisions, lab IT notes |
 
 `requirements.md` is the source of truth for the product.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)

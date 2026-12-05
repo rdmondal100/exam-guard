@@ -24,9 +24,12 @@ apps/desktop/resources/SiteReader.exe
 *.sqlite-*
 *.db
 screenshots/
-!apps/server/src/screenshots/
 exports/
 backups/
+# Source folders that share those names
+!apps/*/src/**/screenshots/
+!apps/*/src/**/exports/
+!apps/*/src/**/backups/
 
 # Logs and OS / editor files
 *.log
